@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --all-extras --python 3.12
+      - run: uv run --no-sync ruff check . && uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy datatrail
+      - run: uv run --no-sync pytest -q
+
+  live:
+    name: The whole path through the real applications
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: datasentinel
+          POSTGRES_PASSWORD: datasentinel # a throw-away database that lives for this job
+          POSTGRES_DB: datasentinel
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U datasentinel" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+    env:
+      DS_DATABASE_URL: postgresql+psycopg://datasentinel:datasentinel@localhost:5432/datasentinel
+      DS_REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --all-extras --python 3.12
+      - name: Get the other three
+        run: |
+          mkdir "$RUNNER_TEMP/repos" && cd "$RUNNER_TEMP/repos"
+          get() { # the branch while it is open, afterwards main
+            git clone -q --depth 1 --branch "$3" "https://github.com/LakshanGA-DEV/$1.git" "$2" 2>/dev/null ||
+              git clone -q --depth 1 "https://github.com/LakshanGA-DEV/$1.git" "$2"
+          }
+          get dataset-retrieval dataset-retrieval feat/current-files
+          get datasentiel datasentiel feat/trusted-labels
+          get Agentops agentops feat/dataset-provenance
+      - name: Start all four and walk the path
+        run: |
+          export DATATRAIL_SETUP_PASSWORD="$(openssl rand -hex 16)"
+          uv run --no-sync python scripts/start.py --repos "$RUNNER_TEMP/repos" --email ci@example.com &
+          for _ in $(seq 240); do curl -sf -o /dev/null http://127.0.0.1:8100/api/options && break; sleep 2; done
+          uv run --no-sync python scripts/live_path.py --email ci@example.com --quick
+      - name: Logs
+        if: failure()
+        run: tail -n 60 data/logs/*.log
