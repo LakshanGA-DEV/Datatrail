@@ -35,12 +35,19 @@ def read_question(text: str, columns: list[str] | None = None) -> dict[str, str]
     return found
 
 
+def is_text(table: Table, plan: Plan) -> bool:
+    """Whether the questions are sentences. Trees cannot learn from those, only models that count words."""
+    places = [table.columns.index(c) for c in plan.inputs]
+    return any(len(row[p].split()) > 6 for row in table.rows[:50] for p in places)
+
+
 def learned(table: Table, plan: Plan, kind: str = "forest", limit: int = 5000) -> Answer:
-    """Learns from rows outside the test set."""
+    """Learns from rows outside the test set. `words` and `bayes` read text, `forest` and `tree` read columns."""
     import numpy as np
     from sklearn.ensemble import RandomForestClassifier
-    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
+    from sklearn.naive_bayes import MultinomialNB
     from sklearn.pipeline import make_pipeline
     from sklearn.tree import DecisionTreeClassifier
 
@@ -53,9 +60,13 @@ def learned(table: Table, plan: Plan, kind: str = "forest", limit: int = 5000) -
     known = [[table.rows[i - 1][p] for p in places] for i in rows]
     goal = [label[i - 1] for i in rows]
 
-    if kind == "words" or any(len(v.split()) > 6 for record in known[:50] for v in record):
-        words = make_pipeline(
-            TfidfVectorizer(sublinear_tf=True, ngram_range=(1, 2)), LogisticRegression(C=5, max_iter=500)
+    if kind in ("words", "bayes") or is_text(table, plan):
+        words = (
+            make_pipeline(CountVectorizer(), MultinomialNB())
+            if kind == "bayes"
+            else make_pipeline(
+                TfidfVectorizer(sublinear_tf=True, ngram_range=(1, 2)), LogisticRegression(C=5, max_iter=500)
+            )
         )
         words.fit([" ".join(r) for r in known], goal)
         return lambda record: str(words.predict([" ".join(record.get(c, "") for c in plan.inputs)])[0])

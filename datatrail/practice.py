@@ -1,6 +1,6 @@
 """Agents that DataTrail answers for itself, so that the whole path works without a paid model.
 
-`forest` and `tree` are free test agents that learned from rows outside the test. `answers-…` repeats answers that a
+`forest` and `tree`, or for text `words` and `bayes`, are free test agents that learned from rows outside the test. `answers-…` repeats answers that a
 person brought in a file, for a model that ran somewhere else. AgentOps calls both like any other HTTP agent.
 """
 
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from .pipeline import Pipeline
 
 FREE = {"forest": "random forest", "tree": "small decision tree"}
+FREE_TEXT = {"words": "word model", "bayes": "naive Bayes"}
 ANSWER_NAMES = ("answer", "prediction", "predicted", "output", "response", "y_pred", "pred")
 
 
@@ -40,10 +41,13 @@ class Practice:
 
     def connect_free(self, trail: Trail) -> list[str]:
         """Add the free test agents for this dataset to AgentOps. Doing it twice changes nothing."""
-        for kind in FREE:  # learn first, so that a problem shows before anything is added
+        from .agent import is_text
+
+        kinds = FREE_TEXT if is_text(self.line.table(trail.versions[0]), self.line.plan(trail)) else FREE
+        for kind in kinds:  # learn first, so that a problem shows before anything is added
             self._learned(trail, kind)
         about = "A free test agent of DataTrail. It learned from rows of this dataset that are not in the test."
-        return [self._connect(trail, words, kind, about) for kind, words in FREE.items()]
+        return [self._connect(trail, words, kind, about) for kind, words in kinds.items()]
 
     def _connect(self, trail: Trail, name: str, kind: str, about: str) -> str:
         """The name says which dataset an agent is for. Two datasets with one title must not share an agent."""
@@ -114,7 +118,7 @@ class Practice:
             trail = session.get(Trail, trail_id)
             if trail is None or not trail.plan:
                 raise not_found("This agent")
-            replying = self._learned(trail, kind) if kind in FREE else self._repeating(trail, kind)
+            replying = self._learned(trail, kind) if kind in FREE | FREE_TEXT else self._repeating(trail, kind)
             return replying({"": question})
 
     def _keep(self, key: tuple[str, ...], make: Any) -> Answer:

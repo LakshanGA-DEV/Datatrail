@@ -154,6 +154,23 @@ def test_free_test_agents_are_added_with_one_click(lab):
     assert trace["errors"] == {}
 
 
+def test_free_agents_for_text_are_two_different_models_and_named_for_what_they_are(lab):
+    good, bad = ["great", "lovely", "superb", "moving"], ["dull", "boring", "awful", "clumsy"]
+    rows = [
+        f"{i},this film was {(good, bad)[i % 2][i // 2 % 4]} from the start to the end {i % 7},{'no' if i % 2 else 'yes'}"
+        for i in range(200)
+    ]
+    text = "\n".join(["id,review,liked", *rows])
+    trail = lab.call("POST", "/trails/upload", 201, files={"file": ("Films", text.encode())})["id"]
+    lab.call(
+        "PUT", f"/trails/{trail}/plan", 202, json={"label": "liked", "inputs": ["review"], "key": ["id"], "cases": 40}
+    )
+    view = lab.done(trail)
+    ids = lab.call("POST", f"/trails/{trail}/agents/free", 201)["agents"]
+    assert ids == ["Films, word model", "Films, naive Bayes"]
+    assert set(lab.run(view, *ids)["outcomes"]) == {"word model v1", "naive Bayes v1"}
+
+
 def test_agents_of_one_dataset_are_not_offered_for_another(lab):
     first = lab.planned()
     mine = lab.call("POST", f"/trails/{first['id']}/agents/free", 201)["agents"]
