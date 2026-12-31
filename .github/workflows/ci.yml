@@ -54,13 +54,9 @@ jobs:
       - name: Get the other three
         run: |
           mkdir "$RUNNER_TEMP/repos" && cd "$RUNNER_TEMP/repos"
-          get() { # the branch while it is open, afterwards main
-            git clone -q --depth 1 --branch "$3" "https://github.com/LakshanGA-DEV/$1.git" "$2" 2>/dev/null ||
-              git clone -q --depth 1 "https://github.com/LakshanGA-DEV/$1.git" "$2"
-          }
-          get dataset-retrieval dataset-retrieval feat/current-files
-          get datasentiel datasentiel feat/trusted-labels
-          get Agentops agentops feat/dataset-provenance
+          git clone -q --depth 1 https://github.com/LakshanGA-DEV/dataset-retrieval.git
+          git clone -q --depth 1 https://github.com/LakshanGA-DEV/datasentiel.git
+          git clone -q --depth 1 https://github.com/LakshanGA-DEV/Agentops.git agentops
       - name: Start all four and walk the path
         run: |
           export DATATRAIL_SETUP_PASSWORD="$(openssl rand -hex 16)"
