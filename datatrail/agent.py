@@ -19,14 +19,19 @@ from .table import Table
 Answer = Callable[[dict[str, str]], str]
 
 
-def read_question(text: str) -> dict[str, str]:
-    """The record inside a question, by column name."""
-    body = text.split("\n\n", 1)[-1]
-    found = {}
-    for line in body.splitlines():
-        name, mark, value = line.partition(": ")
-        if mark:
-            found[name] = "" if value == "(missing)" else value
+def read_question(text: str, columns: list[str] | None = None) -> dict[str, str]:
+    """The record inside a question, by column name. Values may have several lines, so the names have to be known."""
+    if columns is None:
+        columns = [line.partition(": ")[0] for line in text.split("\n\n", 1)[-1].splitlines() if ": " in line]
+    found, place = {}, text.rfind("\n\n" + f"{columns[0]}: ") + 2 if columns else 0
+    for name, following in zip(columns, [*columns[1:], None], strict=True):
+        begin = place + len(name) + 2
+        end = len(text) if following is None else text.find(f"\n{following}: ", begin)
+        if end < 0:
+            break
+        value = text[begin:end]
+        found[name] = "" if value == "(missing)" else value
+        place = end + 1
     return found
 
 
@@ -111,7 +116,7 @@ def rule(expression: str) -> Answer:
     return answer_for
 
 
-def serve(answers: dict[str, Answer], port: int = 8104) -> ThreadingHTTPServer:
+def serve(answers: dict[str, Answer], port: int = 8104, columns: list[str] | None = None) -> ThreadingHTTPServer:
     """Each agent has its own path, such as http://127.0.0.1:8104/forest."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -129,7 +134,7 @@ def serve(answers: dict[str, Answer], port: int = 8104) -> ThreadingHTTPServer:
             except (ValueError, KeyError, TypeError):
                 self.send_error(400)
                 return
-            body = json.dumps({"output": answer(read_question(question))}).encode()
+            body = json.dumps({"output": answer(read_question(question, columns))}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

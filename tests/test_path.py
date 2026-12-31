@@ -300,3 +300,30 @@ def test_work_that_a_restart_interrupted_is_not_shown_as_running(lab):
     Jobs(store)
     after = lab.call("GET", f"/trails/{view['id']}")
     assert (after["working"], after["problem"]) == ("", "DataTrail was restarted. Start again.")
+
+
+def test_a_label_called_none_is_an_answer(lab):
+    lab.findr.files = {FILE: weather().replace("snow", "None").encode()}
+    view = lab.planned()
+    assert view["versions"][0]["verdict"] == "PASS"
+    assert "None" in {x["label"] for x in view["labels"]}
+
+
+def test_a_label_called_na_is_an_answer_that_deserves_a_look(lab):
+    lab.findr.files = {FILE: spoil(weather(), [7, 9], "NA").encode()}
+    first = lab.planned()["versions"][0]
+    [found] = first["gate"]["broken"]
+    assert (first["verdict"], found["rows"]) == ("WARNING", [7, 9])
+    assert "“NA”" in found["text"]
+
+
+def test_suggestions_are_written_as_in_the_file(lab):
+    text = weather().replace("sun", "1.0").replace("rain\n", "2.0\n").replace("snow", "True")
+    lab.findr.files = {FILE: text.replace("rain_mm", "rain_mm").encode()}
+    lab.sentinel.doubts = [
+        {"row": 1, "given": "x", "suggested": "1", "probability": 0.9},
+        {"row": 2, "given": "x", "suggested": "true", "probability": 0.8},
+    ]
+    listed = lab.planned()["versions"][0]["gate"]["labels"]["listed"]
+    assert [x["suggested"] for x in listed] == ["1.0", "True"]
+    assert listed[0]["given"] == text.splitlines()[1].rsplit(",", 1)[1]

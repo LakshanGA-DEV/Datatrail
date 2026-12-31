@@ -1,0 +1,3410 @@
+{
+ "seattle": {
+  "30": {
+   "runs": 20,
+   "spoke": 10,
+   "wrong_before": 0.267,
+   "precision": 0.668,
+   "recall": 0.79,
+   "first_50": 1.0,
+   "suggestion_right": 0.99,
+   "sure_rows": 276,
+   "sure_right": 1.0
+  },
+  "60": {
+   "runs": 20,
+   "spoke": 18,
+   "wrong_before": 0.267,
+   "precision": 0.716,
+   "recall": 0.802,
+   "first_50": 0.998,
+   "suggestion_right": 0.99,
+   "sure_rows": 862,
+   "sure_right": 0.993
+  },
+  "100": {
+   "runs": 20,
+   "spoke": 20,
+   "wrong_before": 0.267,
+   "precision": 0.775,
+   "recall": 0.821,
+   "first_50": 1.0,
+   "suggestion_right": 0.99,
+   "sure_rows": 1661,
+   "sure_right": 0.998
+  }
+ },
+ "made": {
+  "pattern": {
+   "30": {
+    "runs": 24,
+    "spoke": 7,
+    "wrong_before": 0.235,
+    "precision": 0.783,
+    "recall": 0.935,
+    "first_50": 0.894,
+    "suggestion_right": 1.0,
+    "sure_rows": 130,
+    "sure_right": 0.969
+   },
+   "60": {
+    "runs": 24,
+    "spoke": 9,
+    "wrong_before": 0.187,
+    "precision": 0.835,
+    "recall": 0.959,
+    "first_50": 0.962,
+    "suggestion_right": 1.0,
+    "sure_rows": 239,
+    "sure_right": 0.971
+   },
+   "100": {
+    "runs": 24,
+    "spoke": 15,
+    "wrong_before": 0.156,
+    "precision": 0.857,
+    "recall": 0.963,
+    "first_50": 0.939,
+    "suggestion_right": 0.995,
+    "sure_rows": 437,
+    "sure_right": 0.982
+   }
+  },
+  "both": {
+   "30": {
+    "runs": 24,
+    "spoke": 7,
+    "wrong_before": 0.242,
+    "precision": 0.808,
+    "recall": 0.897,
+    "first_50": 0.954,
+    "suggestion_right": 0.995,
+    "sure_rows": 146,
+    "sure_right": 0.945
+   },
+   "60": {
+    "runs": 24,
+    "spoke": 10,
+    "wrong_before": 0.226,
+    "precision": 0.84,
+    "recall": 0.884,
+    "first_50": 0.938,
+    "suggestion_right": 0.993,
+    "sure_rows": 256,
+    "sure_right": 0.988
+   },
+   "100": {
+    "runs": 24,
+    "spoke": 16,
+    "wrong_before": 0.184,
+    "precision": 0.839,
+    "recall": 0.824,
+    "first_50": 0.932,
+    "suggestion_right": 0.968,
+    "sure_rows": 479,
+    "sure_right": 0.975
+   }
+  },
+  "chance": {
+   "30": {
+    "runs": 24,
+    "spoke": 0,
+    "wrong_before": null,
+    "precision": null,
+    "recall": null,
+    "first_50": null,
+    "suggestion_right": null,
+    "sure_rows": 0,
+    "sure_right": null
+   },
+   "60": {
+    "runs": 24,
+    "spoke": 1,
+    "wrong_before": 0.048,
+    "precision": 0.971,
+    "recall": 0.478,
+    "first_50": 0.971,
+    "suggestion_right": 1.0,
+    "sure_rows": 3,
+    "sure_right": 1.0
+   },
+   "100": {
+    "runs": 24,
+    "spoke": 1,
+    "wrong_before": 0.047,
+    "precision": 0.927,
+    "recall": 0.576,
+    "first_50": 0.927,
+    "suggestion_right": 0.974,
+    "sure_rows": 0,
+    "sure_right": null
+   }
+  }
+ },
+ "runs": {
+  "pattern": {
+   "30": [
+    {
+     "state": "unclear",
+     "wrong": 244,
+     "rate": 0.2064,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 446,
+     "rate": 0.3034,
+     "named": 483,
+     "hits": 446,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 446,
+     "sure": 24,
+     "sure_right": 24,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "early",
+     "wrong": 61,
+     "rate": 0.0795,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 70,
+     "rate": 0.1176,
+     "named": 153,
+     "hits": 70,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 70,
+     "sure": 2,
+     "sure_right": 2,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "early",
+     "wrong": 46,
+     "rate": 0.1247,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 315,
+     "rate": 0.2143,
+     "named": 396,
+     "hits": 315,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 315,
+     "sure": 32,
+     "sure_right": 28,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "early",
+     "wrong": 39,
+     "rate": 0.0857,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 401,
+     "rate": 0.2728,
+     "named": 427,
+     "hits": 401,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 401,
+     "sure": 36,
+     "sure_right": 36,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 14,
+     "rate": 0.0471,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 83,
+     "rate": 0.2586,
+     "named": 122,
+     "hits": 83,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 83,
+     "sure": 36,
+     "sure_right": 36,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 61,
+     "rate": 0.0415,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "early",
+     "wrong": 103,
+     "rate": 0.0701,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "early",
+     "wrong": 151,
+     "rate": 0.1027,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "early",
+     "wrong": 66,
+     "rate": 0.1028,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 303,
+     "rate": 0.2061,
+     "named": 337,
+     "hits": 205,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 205,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "early",
+     "wrong": 78,
+     "rate": 0.0531,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "ready",
+     "wrong": 84,
+     "rate": 0.271,
+     "named": 114,
+     "hits": 71,
+     "first_50": [
+      29,
+      50
+     ],
+     "suggestion_right": 71,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 60,
+     "rate": 0.0408,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "early",
+     "wrong": 98,
+     "rate": 0.0667,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 38,
+     "rate": 0.1191,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "early",
+     "wrong": 102,
+     "rate": 0.125,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 45,
+     "rate": 0.0469,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "unclear",
+     "wrong": 206,
+     "rate": 0.1401,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "early",
+     "wrong": 143,
+     "rate": 0.0987,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "60": [
+    {
+     "state": "unclear",
+     "wrong": 237,
+     "rate": 0.2057,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 437,
+     "rate": 0.3035,
+     "named": 474,
+     "hits": 437,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 437,
+     "sure": 60,
+     "sure_right": 60,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "unclear",
+     "wrong": 56,
+     "rate": 0.076,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 66,
+     "rate": 0.1168,
+     "named": 143,
+     "hits": 66,
+     "first_50": [
+      46,
+      50
+     ],
+     "suggestion_right": 66,
+     "sure": 5,
+     "sure_right": 5,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 43,
+     "rate": 0.1268,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 311,
+     "rate": 0.216,
+     "named": 391,
+     "hits": 311,
+     "first_50": [
+      48,
+      50
+     ],
+     "suggestion_right": 311,
+     "sure": 48,
+     "sure_right": 46,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "unclear",
+     "wrong": 37,
+     "rate": 0.0871,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 390,
+     "rate": 0.2708,
+     "named": 416,
+     "hits": 390,
+     "first_50": [
+      46,
+      50
+     ],
+     "suggestion_right": 390,
+     "sure": 80,
+     "sure_right": 76,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 12,
+     "rate": 0.0449,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 76,
+     "rate": 0.2612,
+     "named": 106,
+     "hits": 76,
+     "first_50": [
+      48,
+      50
+     ],
+     "suggestion_right": 76,
+     "sure": 46,
+     "sure_right": 45,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 60,
+     "rate": 0.0417,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "ready",
+     "wrong": 100,
+     "rate": 0.0694,
+     "named": 95,
+     "hits": 95,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 95,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "early",
+     "wrong": 150,
+     "rate": 0.1042,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 63,
+     "rate": 0.1029,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 297,
+     "rate": 0.2062,
+     "named": 261,
+     "hits": 237,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 237,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "early",
+     "wrong": 78,
+     "rate": 0.0542,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "unclear",
+     "wrong": 76,
+     "rate": 0.2714,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 59,
+     "rate": 0.041,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "early",
+     "wrong": 97,
+     "rate": 0.0674,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 33,
+     "rate": 0.1142,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "unclear",
+     "wrong": 98,
+     "rate": 0.1247,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 44,
+     "rate": 0.0473,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "ready",
+     "wrong": 201,
+     "rate": 0.1396,
+     "named": 197,
+     "hits": 188,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 188,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "ready",
+     "wrong": 140,
+     "rate": 0.0987,
+     "named": 233,
+     "hits": 135,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 135,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "100": [
+    {
+     "state": "unclear",
+     "wrong": 224,
+     "rate": 0.2014,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 428,
+     "rate": 0.3057,
+     "named": 461,
+     "hits": 428,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 428,
+     "sure": 96,
+     "sure_right": 96,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "unclear",
+     "wrong": 52,
+     "rate": 0.0746,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 63,
+     "rate": 0.12,
+     "named": 79,
+     "hits": 63,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 63,
+     "sure": 13,
+     "sure_right": 13,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 42,
+     "rate": 0.1405,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 300,
+     "rate": 0.2143,
+     "named": 380,
+     "hits": 300,
+     "first_50": [
+      47,
+      50
+     ],
+     "suggestion_right": 300,
+     "sure": 92,
+     "sure_right": 87,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "ready",
+     "wrong": 32,
+     "rate": 0.0831,
+     "named": 33,
+     "hits": 32,
+     "first_50": [
+      32,
+      33
+     ],
+     "suggestion_right": 32,
+     "sure": 12,
+     "sure_right": 12,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 378,
+     "rate": 0.27,
+     "named": 403,
+     "hits": 378,
+     "first_50": [
+      47,
+      50
+     ],
+     "suggestion_right": 378,
+     "sure": 128,
+     "sure_right": 125,
+     "dataset": "dis"
+    },
+    {
+     "state": "ready",
+     "wrong": 11,
+     "rate": 0.0485,
+     "named": 8,
+     "hits": 8,
+     "first_50": [
+      8,
+      8
+     ],
+     "suggestion_right": 8,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 68,
+     "rate": 0.2709,
+     "named": 78,
+     "hits": 68,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 68,
+     "sure": 36,
+     "sure_right": 36,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 59,
+     "rate": 0.0421,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "ready",
+     "wrong": 93,
+     "rate": 0.0664,
+     "named": 93,
+     "hits": 93,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 93,
+     "sure": 16,
+     "sure_right": 16,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "unclear",
+     "wrong": 146,
+     "rate": 0.1043,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 58,
+     "rate": 0.1014,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 292,
+     "rate": 0.2086,
+     "named": 242,
+     "hits": 230,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 230,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "ready",
+     "wrong": 75,
+     "rate": 0.0536,
+     "named": 96,
+     "hits": 75,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 63,
+     "sure": 7,
+     "sure_right": 7,
+     "dataset": "satimage"
+    },
+    {
+     "state": "ready",
+     "wrong": 66,
+     "rate": 0.275,
+     "named": 102,
+     "hits": 65,
+     "first_50": [
+      32,
+      50
+     ],
+     "suggestion_right": 65,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 58,
+     "rate": 0.0414,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "ready",
+     "wrong": 92,
+     "rate": 0.0657,
+     "named": 96,
+     "hits": 92,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 92,
+     "sure": 32,
+     "sure_right": 32,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 29,
+     "rate": 0.1165,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "ready",
+     "wrong": 91,
+     "rate": 0.122,
+     "named": 102,
+     "hits": 84,
+     "first_50": [
+      44,
+      50
+     ],
+     "suggestion_right": 84,
+     "sure": 3,
+     "sure_right": 3,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 44,
+     "rate": 0.0494,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "ready",
+     "wrong": 197,
+     "rate": 0.1407,
+     "named": 189,
+     "hits": 185,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 185,
+     "sure": 2,
+     "sure_right": 2,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "ready",
+     "wrong": 133,
+     "rate": 0.0964,
+     "named": 245,
+     "hits": 132,
+     "first_50": [
+      40,
+      50
+     ],
+     "suggestion_right": 132,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ]
+  },
+  "both": {
+   "30": [
+    {
+     "state": "unclear",
+     "wrong": 272,
+     "rate": 0.2301,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 448,
+     "rate": 0.3048,
+     "named": 483,
+     "hits": 447,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 447,
+     "sure": 24,
+     "sure_right": 24,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "early",
+     "wrong": 97,
+     "rate": 0.1265,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 97,
+     "rate": 0.163,
+     "named": 156,
+     "hits": 76,
+     "first_50": [
+      46,
+      50
+     ],
+     "suggestion_right": 75,
+     "sure": 2,
+     "sure_right": 2,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "early",
+     "wrong": 60,
+     "rate": 0.1626,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 331,
+     "rate": 0.2252,
+     "named": 394,
+     "hits": 322,
+     "first_50": [
+      43,
+      50
+     ],
+     "suggestion_right": 322,
+     "sure": 40,
+     "sure_right": 34,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "early",
+     "wrong": 61,
+     "rate": 0.1341,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 404,
+     "rate": 0.2748,
+     "named": 426,
+     "hits": 402,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 402,
+     "sure": 40,
+     "sure_right": 39,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 29,
+     "rate": 0.0976,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 96,
+     "rate": 0.2991,
+     "named": 125,
+     "hits": 88,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 88,
+     "sure": 40,
+     "sure_right": 39,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 129,
+     "rate": 0.0878,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "unclear",
+     "wrong": 170,
+     "rate": 0.1156,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "early",
+     "wrong": 218,
+     "rate": 0.1483,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 94,
+     "rate": 0.1464,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 363,
+     "rate": 0.2469,
+     "named": 433,
+     "hits": 269,
+     "first_50": [
+      47,
+      50
+     ],
+     "suggestion_right": 269,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "early",
+     "wrong": 148,
+     "rate": 0.1007,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "unclear",
+     "wrong": 93,
+     "rate": 0.3,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 132,
+     "rate": 0.0898,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "unclear",
+     "wrong": 156,
+     "rate": 0.1061,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 54,
+     "rate": 0.1693,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "early",
+     "wrong": 140,
+     "rate": 0.1716,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 87,
+     "rate": 0.0906,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "ready",
+     "wrong": 266,
+     "rate": 0.181,
+     "named": 208,
+     "hits": 194,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 186,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "early",
+     "wrong": 207,
+     "rate": 0.1429,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "60": [
+    {
+     "state": "unclear",
+     "wrong": 265,
+     "rate": 0.23,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 438,
+     "rate": 0.3042,
+     "named": 473,
+     "hits": 437,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 437,
+     "sure": 64,
+     "sure_right": 64,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "unclear",
+     "wrong": 90,
+     "rate": 0.1221,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 91,
+     "rate": 0.1611,
+     "named": 145,
+     "hits": 69,
+     "first_50": [
+      47,
+      50
+     ],
+     "suggestion_right": 69,
+     "sure": 10,
+     "sure_right": 10,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 55,
+     "rate": 0.1622,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 327,
+     "rate": 0.2271,
+     "named": 389,
+     "hits": 318,
+     "first_50": [
+      47,
+      50
+     ],
+     "suggestion_right": 318,
+     "sure": 56,
+     "sure_right": 53,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "unclear",
+     "wrong": 55,
+     "rate": 0.1294,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 394,
+     "rate": 0.2736,
+     "named": 416,
+     "hits": 392,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 392,
+     "sure": 80,
+     "sure_right": 80,
+     "dataset": "dis"
+    },
+    {
+     "state": "ready",
+     "wrong": 27,
+     "rate": 0.1011,
+     "named": 15,
+     "hits": 14,
+     "first_50": [
+      14,
+      15
+     ],
+     "suggestion_right": 12,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 88,
+     "rate": 0.3024,
+     "named": 109,
+     "hits": 80,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 80,
+     "sure": 46,
+     "sure_right": 46,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "unclear",
+     "wrong": 125,
+     "rate": 0.0868,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "unclear",
+     "wrong": 167,
+     "rate": 0.116,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "early",
+     "wrong": 216,
+     "rate": 0.15,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 89,
+     "rate": 0.1454,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 355,
+     "rate": 0.2465,
+     "named": 306,
+     "hits": 267,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 267,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "unclear",
+     "wrong": 146,
+     "rate": 0.1014,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "ready",
+     "wrong": 81,
+     "rate": 0.2893,
+     "named": 123,
+     "hits": 75,
+     "first_50": [
+      34,
+      50
+     ],
+     "suggestion_right": 75,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "unclear",
+     "wrong": 129,
+     "rate": 0.0896,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "unclear",
+     "wrong": 153,
+     "rate": 0.1062,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 47,
+     "rate": 0.1626,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "ready",
+     "wrong": 134,
+     "rate": 0.1705,
+     "named": 134,
+     "hits": 95,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 92,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 86,
+     "rate": 0.0925,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "ready",
+     "wrong": 259,
+     "rate": 0.1799,
+     "named": 197,
+     "hits": 192,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 183,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "unclear",
+     "wrong": 202,
+     "rate": 0.1424,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "100": [
+    {
+     "state": "unclear",
+     "wrong": 250,
+     "rate": 0.2248,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 428,
+     "rate": 0.3057,
+     "named": 459,
+     "hits": 427,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 427,
+     "sure": 104,
+     "sure_right": 104,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "unclear",
+     "wrong": 83,
+     "rate": 0.1191,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "ready",
+     "wrong": 86,
+     "rate": 0.1638,
+     "named": 84,
+     "hits": 66,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 66,
+     "sure": 13,
+     "sure_right": 13,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 54,
+     "rate": 0.1806,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "ready",
+     "wrong": 316,
+     "rate": 0.2257,
+     "named": 378,
+     "hits": 307,
+     "first_50": [
+      46,
+      50
+     ],
+     "suggestion_right": 307,
+     "sure": 100,
+     "sure_right": 93,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "ready",
+     "wrong": 48,
+     "rate": 0.1247,
+     "named": 52,
+     "hits": 37,
+     "first_50": [
+      36,
+      50
+     ],
+     "suggestion_right": 35,
+     "sure": 26,
+     "sure_right": 26,
+     "dataset": "collins"
+    },
+    {
+     "state": "ready",
+     "wrong": 384,
+     "rate": 0.2743,
+     "named": 405,
+     "hits": 382,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 382,
+     "sure": 120,
+     "sure_right": 116,
+     "dataset": "dis"
+    },
+    {
+     "state": "ready",
+     "wrong": 24,
+     "rate": 0.1057,
+     "named": 13,
+     "hits": 13,
+     "first_50": [
+      13,
+      13
+     ],
+     "suggestion_right": 12,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "ready",
+     "wrong": 78,
+     "rate": 0.3108,
+     "named": 83,
+     "hits": 70,
+     "first_50": [
+      49,
+      50
+     ],
+     "suggestion_right": 70,
+     "sure": 37,
+     "sure_right": 37,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "unclear",
+     "wrong": 122,
+     "rate": 0.0871,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "ready",
+     "wrong": 157,
+     "rate": 0.1121,
+     "named": 108,
+     "hits": 106,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 102,
+     "sure": 22,
+     "sure_right": 22,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "unclear",
+     "wrong": 211,
+     "rate": 0.1507,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 80,
+     "rate": 0.1399,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "ready",
+     "wrong": 350,
+     "rate": 0.25,
+     "named": 265,
+     "hits": 257,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 257,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "ready",
+     "wrong": 141,
+     "rate": 0.1007,
+     "named": 196,
+     "hits": 95,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 71,
+     "sure": 11,
+     "sure_right": 11,
+     "dataset": "satimage"
+    },
+    {
+     "state": "ready",
+     "wrong": 70,
+     "rate": 0.2917,
+     "named": 102,
+     "hits": 65,
+     "first_50": [
+      30,
+      50
+     ],
+     "suggestion_right": 65,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "ready",
+     "wrong": 127,
+     "rate": 0.0907,
+     "named": 65,
+     "hits": 65,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 63,
+     "sure": 16,
+     "sure_right": 16,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "ready",
+     "wrong": 148,
+     "rate": 0.1057,
+     "named": 120,
+     "hits": 118,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 98,
+     "sure": 24,
+     "sure_right": 24,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 39,
+     "rate": 0.1566,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "ready",
+     "wrong": 126,
+     "rate": 0.1689,
+     "named": 116,
+     "hits": 87,
+     "first_50": [
+      45,
+      50
+     ],
+     "suggestion_right": 84,
+     "sure": 3,
+     "sure_right": 3,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 83,
+     "rate": 0.0933,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "ready",
+     "wrong": 254,
+     "rate": 0.1814,
+     "named": 188,
+     "hits": 185,
+     "first_50": [
+      50,
+      50
+     ],
+     "suggestion_right": 176,
+     "sure": 3,
+     "sure_right": 2,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "ready",
+     "wrong": 193,
+     "rate": 0.14,
+     "named": 242,
+     "hits": 134,
+     "first_50": [
+      42,
+      50
+     ],
+     "suggestion_right": 122,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ]
+  },
+  "chance": {
+   "30": [
+    {
+     "state": "early",
+     "wrong": 59,
+     "rate": 0.0499,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.0476,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "early",
+     "wrong": 36,
+     "rate": 0.0469,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "early",
+     "wrong": 29,
+     "rate": 0.0487,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "early",
+     "wrong": 16,
+     "rate": 0.0434,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "early",
+     "wrong": 73,
+     "rate": 0.0497,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "early",
+     "wrong": 24,
+     "rate": 0.0527,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "early",
+     "wrong": 52,
+     "rate": 0.0354,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 15,
+     "rate": 0.0505,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "early",
+     "wrong": 16,
+     "rate": 0.0498,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 74,
+     "rate": 0.0503,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "early",
+     "wrong": 73,
+     "rate": 0.0497,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "early",
+     "wrong": 73,
+     "rate": 0.0497,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "early",
+     "wrong": 31,
+     "rate": 0.0483,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.049,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.049,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "early",
+     "wrong": 15,
+     "rate": 0.0484,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.049,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.049,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "early",
+     "wrong": 15,
+     "rate": 0.047,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "early",
+     "wrong": 41,
+     "rate": 0.0502,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 46,
+     "rate": 0.0479,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "early",
+     "wrong": 73,
+     "rate": 0.0497,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "early",
+     "wrong": 71,
+     "rate": 0.049,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "60": [
+    {
+     "state": "early",
+     "wrong": 57,
+     "rate": 0.0495,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 69,
+     "rate": 0.0479,
+     "named": 34,
+     "hits": 33,
+     "first_50": [
+      33,
+      34
+     ],
+     "suggestion_right": 33,
+     "sure": 3,
+     "sure_right": 3,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "early",
+     "wrong": 35,
+     "rate": 0.0475,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "early",
+     "wrong": 27,
+     "rate": 0.0478,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 12,
+     "rate": 0.0354,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "early",
+     "wrong": 71,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "early",
+     "wrong": 23,
+     "rate": 0.0541,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "early",
+     "wrong": 49,
+     "rate": 0.034,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 14,
+     "rate": 0.0524,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "early",
+     "wrong": 16,
+     "rate": 0.055,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "early",
+     "wrong": 73,
+     "rate": 0.0507,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "unclear",
+     "wrong": 69,
+     "rate": 0.0479,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 27,
+     "rate": 0.0441,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "early",
+     "wrong": 14,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "early",
+     "wrong": 71,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "early",
+     "wrong": 71,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "early",
+     "wrong": 13,
+     "rate": 0.045,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "early",
+     "wrong": 41,
+     "rate": 0.0522,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "early",
+     "wrong": 45,
+     "rate": 0.0484,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "early",
+     "wrong": 72,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "early",
+     "wrong": 70,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ],
+   "100": [
+    {
+     "state": "unclear",
+     "wrong": 55,
+     "rate": 0.0495,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "Hill_Valley_without_noise"
+    },
+    {
+     "state": "ready",
+     "wrong": 66,
+     "rate": 0.0471,
+     "named": 41,
+     "hits": 38,
+     "first_50": [
+      38,
+      41
+     ],
+     "suggestion_right": 37,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "allhyper"
+    },
+    {
+     "state": "unclear",
+     "wrong": 33,
+     "rate": 0.0473,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "analcatdata_dmft"
+    },
+    {
+     "state": "unclear",
+     "wrong": 24,
+     "rate": 0.0457,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "balance_scale"
+    },
+    {
+     "state": "unclear",
+     "wrong": 10,
+     "rate": 0.0334,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "calendarDOW"
+    },
+    {
+     "state": "early",
+     "wrong": 71,
+     "rate": 0.0507,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "coil2000"
+    },
+    {
+     "state": "early",
+     "wrong": 23,
+     "rate": 0.0597,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "collins"
+    },
+    {
+     "state": "unclear",
+     "wrong": 48,
+     "rate": 0.0343,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "dis"
+    },
+    {
+     "state": "early",
+     "wrong": 13,
+     "rate": 0.0573,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ecoli"
+    },
+    {
+     "state": "early",
+     "wrong": 15,
+     "rate": 0.0598,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ionosphere"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "mfeat_karhunen"
+    },
+    {
+     "state": "unclear",
+     "wrong": 68,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "optdigits"
+    },
+    {
+     "state": "unclear",
+     "wrong": 68,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "phoneme"
+    },
+    {
+     "state": "unclear",
+     "wrong": 22,
+     "rate": 0.0385,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "profb"
+    },
+    {
+     "state": "unclear",
+     "wrong": 69,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "ring"
+    },
+    {
+     "state": "unclear",
+     "wrong": 68,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "satimage"
+    },
+    {
+     "state": "unclear",
+     "wrong": 12,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "schizo"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "segmentation"
+    },
+    {
+     "state": "unclear",
+     "wrong": 69,
+     "rate": 0.0493,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "shuttle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 12,
+     "rate": 0.0482,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "spectf"
+    },
+    {
+     "state": "unclear",
+     "wrong": 38,
+     "rate": 0.0509,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vehicle"
+    },
+    {
+     "state": "unclear",
+     "wrong": 43,
+     "rate": 0.0483,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "vowel"
+    },
+    {
+     "state": "unclear",
+     "wrong": 70,
+     "rate": 0.05,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "waveform_21"
+    },
+    {
+     "state": "unclear",
+     "wrong": 67,
+     "rate": 0.0486,
+     "named": 0,
+     "hits": 0,
+     "first_50": [
+      0,
+      0
+     ],
+     "suggestion_right": 0,
+     "sure": 0,
+     "sure_right": 0,
+     "dataset": "yeast"
+    }
+   ]
+  }
+ }
+}

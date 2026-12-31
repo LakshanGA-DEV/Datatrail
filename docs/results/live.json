@@ -3,7 +3,36 @@
   "suspected": 12,
   "suspected_right": 12,
   "from_data": 72,
-  "trail": "45736e1d813c400f",
+  "learned": {
+   "estimate": {
+    "reviewed": 100,
+    "wrong": 24,
+    "of": 100,
+    "range": [
+     0.1669132550788802,
+     0.33232336428099796
+    ]
+   },
+   "really_wrong": 0.2676,
+   "learned": {
+    "state": "ready",
+    "reviewed": 100,
+    "wrong": 24,
+    "named": 24,
+    "hits": 19,
+    "rows": 414,
+    "sure": 168,
+    "needs": {
+     "reviewed": 20,
+     "each": 4
+    }
+   },
+   "failures_left": 194,
+   "from_data": 66,
+   "suspected": 130,
+   "suspected_right": 63
+  },
+  "trail": "d11ed1f473f8455a",
   "found": {
    "name": "Seattle-weather",
    "provider": "Open Library Catalogs",
@@ -74,27 +103,27 @@
     "rows": 1461,
     "sha256": "0845078a290b48e3149ab8639966824110a251db4e06fc144c06ebb534af23be",
     "verdict": "WARNING",
-    "quality_score": 94.16
+    "quality_score": 94.26
    }
   ],
   "blocked": {
    "swap_one": {
     "verdict": "BLOCK",
-    "id": "3f737f2d8e024599",
+    "id": "298c1f4cd2774cfe",
     "because": [
      "Every row is exactly as in the trusted version: 1 of 1,461 rows found again have other values."
     ]
    },
    "swap": {
     "verdict": "BLOCK",
-    "id": "e6fd3b1fc4e24d58",
+    "id": "5d92e81ad0b74850",
     "because": [
      "Every row is exactly as in the trusted version: 73 of 1,461 rows found again have other values."
     ]
    },
    "blank": {
     "verdict": "BLOCK",
-    "id": "9fd5361c495f4010",
+    "id": "a8eb04bf35ac4105",
     "because": [
      "Every row has a value in 'weather': 73 of 1,461 values are missing (5.00%).",
      "Every row is exactly as in the trusted version: 73 of 1,461 rows found again have other values."
@@ -102,14 +131,14 @@
    },
    "repeat": {
     "verdict": "BLOCK",
-    "id": "d97dc88793634445",
+    "id": "6c0ce34395b44e6b",
     "because": [
      "(date) identifies each row: 73 repeated and 0 null keys in 1,534 rows."
     ]
    },
    "drop_column": {
     "verdict": "BLOCK",
-    "id": "23e42ff793b44c1e",
+    "id": "e05e81e7433d4d76",
     "because": [
      "Column 'weather' exists: Column 'weather' is not in the dataset.",
      "'weather' is one of: drizzle, fog, rain, snow, sun: Column 'weather' is not in the dataset.",
@@ -128,7 +157,7 @@
     "open": 191
    },
    "per_agent": {
-    "Seattle weather, forest v1": {
+    "random forest v7": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -136,7 +165,7 @@
      "open": 55,
      "headline": "Not settled yet. The data is suspected in 4 of 59 failures. Review those rows first."
     },
-    "Seattle weather, tree v1": {
+    "small decision tree v7": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -144,7 +173,7 @@
      "open": 62,
      "headline": "Not settled yet. The data is suspected in 4 of 66 failures. Review those rows first."
     },
-    "Seattle weather, rules v1": {
+    "three rules v3": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -155,7 +184,7 @@
    },
    "passed_on_a_wrong_label": 0,
    "scores": {
-    "Seattle weather, forest v1": {
+    "random forest v7": {
      "passed": 141,
      "total": 200,
      "range": [
@@ -163,7 +192,7 @@
       0.7638605618589861
      ]
     },
-    "Seattle weather, tree v1": {
+    "small decision tree v7": {
      "passed": 134,
      "total": 200,
      "range": [
@@ -171,7 +200,7 @@
       0.7314257417457829
      ]
     },
-    "Seattle weather, rules v1": {
+    "three rules v3": {
      "passed": 122,
      "total": 200,
      "range": [
@@ -192,7 +221,7 @@
     "open": 0
    },
    "per_agent": {
-    "Seattle weather, forest v1": {
+    "random forest v7": {
      "data": 7,
      "agent": 49,
      "both": 3,
@@ -200,7 +229,7 @@
      "open": 0,
      "headline": "7 of 59 failures came from the data, 49 from the agent and 3 from both."
     },
-    "Seattle weather, tree v1": {
+    "small decision tree v7": {
      "data": 13,
      "agent": 51,
      "both": 2,
@@ -208,7 +237,7 @@
      "open": 0,
      "headline": "13 of 66 failures came from the data, 51 from the agent and 2 from both."
     },
-    "Seattle weather, rules v1": {
+    "three rules v3": {
      "data": 47,
      "agent": 31,
      "both": 0,
@@ -230,7 +259,7 @@
     "open": 187
    },
    "per_agent": {
-    "Seattle weather, forest v1": {
+    "random forest v7": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -238,7 +267,7 @@
      "open": 83,
      "headline": "Not settled yet. The data is suspected in 6 of 89 failures. Review those rows first."
     },
-    "Seattle weather, tree v1": {
+    "small decision tree v7": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -246,7 +275,7 @@
      "open": 79,
      "headline": "Not settled yet. The data is suspected in 6 of 85 failures. Review those rows first."
     },
-    "Seattle weather, rules v1": {
+    "three rules v3": {
      "data": 0,
      "agent": 0,
      "both": 0,
@@ -257,7 +286,7 @@
    },
    "passed_on_a_wrong_label": 0,
    "scores": {
-    "Seattle weather, forest v1": {
+    "random forest v7": {
      "passed": 111,
      "total": 200,
      "range": [
@@ -265,7 +294,7 @@
       0.6221939904825959
      ]
     },
-    "Seattle weather, tree v1": {
+    "small decision tree v7": {
      "passed": 115,
      "total": 200,
      "range": [
@@ -273,7 +302,7 @@
       0.6414638750685293
      ]
     },
-    "Seattle weather, rules v1": {
+    "three rules v3": {
      "passed": 169,
      "total": 200,
      "range": [
@@ -301,7 +330,7 @@
     }
    },
    "scores": {
-    "car_evaluation, forest v1": {
+    "random forest v1": {
      "passed": 278,
      "total": 300,
      "range": [
@@ -309,7 +338,7 @@
       0.9510760063164669
      ]
     },
-    "car_evaluation, tree v1": {
+    "small decision tree v1": {
      "passed": 221,
      "total": 300,
      "range": [
@@ -339,7 +368,7 @@
     }
    },
    "scores": {
-    "penguins, forest v1": {
+    "random forest v1": {
      "passed": 256,
      "total": 300,
      "range": [
@@ -347,7 +376,7 @@
       0.8888948128057126
      ]
     },
-    "penguins, tree v1": {
+    "small decision tree v1": {
      "passed": 238,
      "total": 300,
      "range": [
@@ -377,7 +406,7 @@
     }
    },
    "scores": {
-    "mushroom, forest v1": {
+    "random forest v1": {
      "passed": 284,
      "total": 300,
      "range": [
@@ -385,7 +414,7 @@
       0.9669080876041592
      ]
     },
-    "mushroom, tree v1": {
+    "small decision tree v1": {
      "passed": 278,
      "total": 300,
      "range": [
@@ -415,7 +444,7 @@
     }
    },
    "scores": {
-    "chess, forest v1": {
+    "random forest v1": {
      "passed": 284,
      "total": 300,
      "range": [
@@ -423,7 +452,7 @@
       0.9669080876041592
      ]
     },
-    "chess, tree v1": {
+    "small decision tree v1": {
      "passed": 258,
      "total": 300,
      "range": [
@@ -453,7 +482,7 @@
     }
    },
    "scores": {
-    "soybean, forest v1": {
+    "random forest v1": {
      "passed": 255,
      "total": 300,
      "range": [
@@ -461,7 +490,7 @@
       0.8859675315375797
      ]
     },
-    "soybean, tree v1": {
+    "small decision tree v1": {
      "passed": 125,
      "total": 300,
      "range": [
@@ -491,7 +520,7 @@
     }
    },
    "scores": {
-    "wine_quality_red, forest v1": {
+    "random forest v1": {
      "passed": 203,
      "total": 300,
      "range": [
@@ -499,7 +528,7 @@
       0.7270746042921793
      ]
     },
-    "wine_quality_red, tree v1": {
+    "small decision tree v1": {
      "passed": 165,
      "total": 300,
      "range": [

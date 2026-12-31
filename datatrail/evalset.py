@@ -7,10 +7,13 @@ answer is the row's label, and the key of the case is the row number, so a failu
 from __future__ import annotations
 
 import random
+import re
 from collections import Counter
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import Any
 
+from .blame import normal
 from .errors import TrailError
 from .table import Table
 
@@ -38,21 +41,34 @@ class Plan:
             raise TrailError("Choose at least one column that the agent may see.")
         if self.label in self.inputs:
             raise TrailError("The expected answer cannot be part of the question.")
+        if self.label in self.key:
+            raise TrailError("The column with the right answer cannot name a row, because a correction changes it.")
         if not 1 <= self.cases <= MAX_CASES:
             raise TrailError(f"Choose between 1 and {MAX_CASES:,} cases.")
 
 
+#: Names of columns that name rows: id, customer_id, "Order No", orderKey, uuid.
+_NAMING = re.compile(r"(?i:(^|[^a-z])(ids?|key|no|nr|num|number|index|idx|uuid|guid|row))$|[a-z](Id|ID|Key|No|Nr)$")
+_MOMENT = re.compile(r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}([ T].*)?|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}([ T].*)?")
+
+
 def guess_key(table: Table, skip: str) -> list[str]:
-    """A column whose values are never missing and never repeat. None is better than a wrong one."""
+    """A column that names rows. Never missing and never repeated is not enough: a price or a headline can be
+    unique by chance, and as a key it would be hidden from the agent. None is better than a wrong one."""
     for name in table.columns:
         values = table.column(name)
-        if name != skip and all(values) and len(set(values)) == len(values):
-            try:  # A measurement can be unique by chance; it does not name a row.
-                numbers = [float(v) for v in values]
-            except ValueError:
-                return [name]
-            if all(n.is_integer() for n in numbers):
-                return [name]
+        if name == skip or not all(values) or len(set(values)) != len(values):
+            continue
+        if _NAMING.search(name.strip()) or all(_MOMENT.fullmatch(v.strip()) for v in values):
+            return [name]
+        try:
+            numbers = [float(v) for v in values]
+        except ValueError:
+            if all(len(v) <= 64 and not re.search(r"\s", v.strip()) for v in values):
+                return [name]  # codes such as d17 or 4f2a-88
+            continue
+        if all(b - a == 1 for a, b in pairwise(numbers)):
+            return [name]  # it counts the rows
     return []
 
 
@@ -73,10 +89,18 @@ def labels(table: Table, column: str) -> Counter[str]:
     return Counter(v for v in table.column(column) if v.strip())
 
 
-def question(plan: Plan, row: dict[str, str], answers: list[str]) -> str:
+def answers(table: Table, column: str) -> list[str]:
+    """The labels to choose from. "rain" and "Rain " are the same answer to the evaluator, so only one is listed."""
+    found: dict[str, str] = {}
+    for label, _ in sorted(labels(table, column).items(), key=lambda p: (-p[1], p[0])):
+        found.setdefault(normal(label), label.strip())
+    return sorted(found.values())
+
+
+def question(plan: Plan, row: dict[str, str], choices: list[str]) -> str:
     lines = [plan.instruction.strip() or f"Give the {plan.label.replace('_', ' ')} for this record."]
-    if len(answers) <= LISTED:
-        lines.append(f"Answer with exactly one of these and nothing else: {', '.join(answers)}")
+    if len(choices) <= LISTED:
+        lines.append(f"Answer with exactly one of these and nothing else: {', '.join(choices)}")
     else:
         lines.append("Answer with the value only.")
     lines.append("")
@@ -95,12 +119,12 @@ def choose_rows(table: Table, plan: Plan) -> list[int]:
 
 
 def build_cases(
-    table: Table, plan: Plan, rows: list[int] | None = None, answers: list[str] | None = None
+    table: Table, plan: Plan, rows: list[int] | None = None, choices: list[str] | None = None
 ) -> list[dict[str, Any]]:
-    """``rows`` and ``answers`` are given to ask exactly the same questions about a corrected version."""
+    """``rows`` and ``choices`` are given to ask exactly the same questions about a corrected version."""
     plan.check(table)
     rows = rows if rows is not None else choose_rows(table, plan)
-    known = answers or sorted(labels(table, plan.label))
+    known = choices or answers(table, plan.label)
     cases = []
     for number in rows:
         row = dict(zip(table.columns, table.rows[number - 1], strict=True))

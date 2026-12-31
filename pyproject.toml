@@ -9,6 +9,7 @@ authors = [{ name = "Lakshan G A" }]
 dependencies = [
   "fastapi>=0.120",
   "httpx>=0.28",
+  "openpyxl>=3.1.5",
   "pyarrow>=20",
   "pydantic-settings>=2.10",
   "python-multipart>=0.0.20",
@@ -54,6 +55,6 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pyarrow.*", "sklearn.*"]
+module = ["openpyxl.*", "pyarrow.*", "sklearn.*"]
 ignore_missing_imports = true
 follow_untyped_imports = false

@@ -66,7 +66,11 @@ jobs:
           export DATATRAIL_SETUP_PASSWORD="$(openssl rand -hex 16)"
           uv run --no-sync python scripts/start.py --repos "$RUNNER_TEMP/repos" --email ci@example.com &
           for _ in $(seq 240); do curl -sf -o /dev/null http://127.0.0.1:8100/api/options && break; sleep 2; done
-          uv run --no-sync python scripts/live_path.py --email ci@example.com --quick
+          uv run --no-sync python scripts/live_path.py --quick
+      - name: The same as a person in a browser
+        run: |
+          uv run --no-sync playwright install --with-deps chromium
+          uv run --no-sync python scripts/click_through.py
       - name: Logs
         if: failure()
         run: tail -n 60 data/logs/*.log

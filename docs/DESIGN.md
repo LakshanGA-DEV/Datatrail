@@ -18,4 +18,5 @@ the working pages need, from the same tokens.
 - Causes never differ by colour alone. Each square also carries a letter: D data, B both, S suspected, ? open, A agent.
 - Waiting stages are grey. The first design faded them, which missed the AA contrast.
 - Motion stops with *reduced motion*. Pages work from 375 px and with the keyboard.
+- The rows to review, the comparison of versions and the test agents use the same parts as the approved design: rules, tabs, outlined buttons, mono data.
 - The recorded run on the landing page is written by `scripts/live_path.py --record`. No number on it is typed by hand.

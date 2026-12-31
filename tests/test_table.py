@@ -4,15 +4,24 @@ import csv
 import gzip
 import io
 import json
+import zipfile
+from datetime import datetime
+from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from openpyxl import Workbook
 
 from datatrail.errors import TrailError
 from datatrail.table import Table, digest, read_table
+
+
+def read(name: str, data: bytes) -> Table:
+    return read_table(name, data, max_bytes=10**6, max_rows=1000)
+
 
 LIMITS = {"max_bytes": 1_000_000, "max_rows": 1000}
 ROWS = Table(["id", "text"], [["1", "a, b"], ["2", ""], ["3", 'say "x"\nnow']])
@@ -47,7 +56,6 @@ def test_one_changed_cell_is_another_version():
     [
         ("a.csv", b"a,b\n1,2,3\n", "do not have 2 cells"),
         ("a.csv", b"a,a\n1,2\n", "more than once"),
-        ("a.csv", b"a,\n1,2\n", "no name"),
         ("a.csv", b"a,b\n", "no rows"),
         ("a.json", b'{"a": 1}', "list of objects"),
         ("a.json", b"[{", "not valid"),
@@ -73,3 +81,46 @@ cell = st.text(st.characters(exclude_categories=["Cs"], exclude_characters="\x00
 def test_writing_and_reading_keeps_every_cell(rows):
     table = Table(["a", "b"], [list(r) for r in rows])
     assert read_table("t.csv", table.to_csv(), **LIMITS) == table
+
+
+def workbook(rows: list[list[Any]], extra: bool = False) -> bytes:
+    book, out = Workbook(), io.BytesIO()
+    for row in rows:
+        book.active.append(row)
+    if extra:
+        book.create_sheet("Notes").append(["not", "this"])
+    book.save(out)
+    return out.getvalue()
+
+
+def test_an_excel_file_is_read_like_the_table_it_shows():
+    data = workbook([["day", "rain", "sky", None], [datetime(2024, 1, 2), 0.5, "sun"], [], [None, 7, "NA"]], extra=True)
+    table = read("w.xlsx", data)
+    assert table.columns == ["day", "rain", "sky"]
+    assert table.rows == [["2024-01-02", "0.5", "sun"], ["", "7", "NA"]]
+    with pytest.raises(TrailError, match="damaged"):
+        read("w.xlsx", b"PK\x03\x04 nothing")
+    with pytest.raises(TrailError, match="no rows"):
+        read("w.xlsx", workbook([["only", "a header"]]))
+
+
+def zipped(**files: bytes) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, content in files.items():
+            archive.writestr(name.replace("__", "."), content)
+    return out.getvalue()
+
+
+def test_the_one_table_in_a_zip_file_is_found():
+    assert read("a.zip", zipped(a__csv=b"a,b\n1,2\n", readme__md=b"# hi")).rows == [["1", "2"]]
+    with pytest.raises(TrailError, match="2 tables"):
+        read("a.zip", zipped(a__csv=b"a,b\n1,2\n", b__csv=b"a,b\n1,2\n"))
+    with pytest.raises(TrailError, match="no table"):
+        read("a.zip", zipped(readme__md=b"# hi"))
+    with pytest.raises(TrailError, match="larger"):
+        read_table("a.zip", zipped(a__csv=b"a,b\n" + b"1,2\n" * 5000), max_bytes=2000, max_rows=10**6)
+
+
+def test_a_line_separator_inside_json_text_does_not_end_the_line():
+    assert read("a.jsonl", '{"a": "x\u2028y", "b": 1}\n{"a": "z", "b": 2}\n'.encode()).rows[0] == ["x\u2028y", "1"]

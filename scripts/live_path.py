@@ -1,9 +1,9 @@
 """Drive the four running applications over the whole path and write down what happened.
 
-    python scripts/live_path.py --email you@example.com --output docs/results/live.json
+    python scripts/live_path.py --output docs/results/live.json
 
-Needs DataFindr, DataSentinel, AgentOps and DataTrail running, and `datatrail setup` with the same account. The
-password is asked for, or taken from DATATRAIL_SETUP_PASSWORD. It fails with a message at the first surprise.
+Needs DataFindr, DataSentinel, AgentOps and DataTrail running, and `datatrail setup` once. It fails with a message at
+the first surprise.
 
 1. Seattle weather, a real case. DataFindr's catalogue links to an old copy; the publisher has since corrected 391
    labels. Nothing is planted. Afterwards the damaged copies have to be blocked.
@@ -19,7 +19,6 @@ import gzip
 import io
 import json
 import random
-import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -27,15 +26,12 @@ from typing import Any
 import httpx
 
 from datatrail import agent as helper
-from datatrail.cli import _password, register
 from datatrail.config import get_settings
-from datatrail.evalset import Plan
 from datatrail.table import Table, read_table
 
 PMLB = "https://media.githubusercontent.com/media/EpistasisLab/pmlb/master/datasets/{0}/{0}.tsv.gz"
 #: Not used to tune the label check, see docs/LABEL_CHECK.md of DataSentinel.
 PLANTED = ("car_evaluation", "penguins", "mushroom", "chess", "soybean", "wine_quality_red")
-PORT = 8104
 ROWS = 3000
 
 
@@ -80,24 +76,14 @@ class Trail:
         return found | {"scores": latest["scores"]}
 
 
-class Agents:
-    """Test agents on one port, added to AgentOps as they are needed."""
-
-    def __init__(self, email: str, password: str) -> None:
-        self.answers: dict[str, helper.Answer] = {}
-        self.email, self.password = email, password
-        server = helper.serve(self.answers, PORT)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-
-    def add(self, line: Trail, title: str, answers: dict[str, helper.Answer]) -> list[str]:
-        slug = title.replace(" ", "-").lower()
-        self.answers |= {f"{slug}-{name}": answer for name, answer in answers.items()}
-        links = {f"{title}, {name}": f"http://127.0.0.1:{PORT}/{slug}-{name}" for name in answers}
-        register(get_settings(), self.email, self.password, links)
-        return [a["id"] for a in line.call("GET", "/agents") if a["name"] in links]
+def answers_of(line: Trail, trail: str, answer: helper.Answer) -> bytes:
+    """What somebody does whose model runs elsewhere: take the questions, answer them, bring the file back."""
+    questions = line.http.get(f"/trails/{trail}/questions", params={"format": "jsonl"}).text.splitlines()
+    rows = [json.loads(q) for q in questions]
+    return Table(["row", "answer"], [[r["row"], answer(helper.read_question(r["question"]))] for r in rows]).to_csv()
 
 
-def seattle(line: Trail, agents: Agents) -> dict[str, Any]:
+def seattle(line: Trail) -> dict[str, Any]:
     say("Seattle weather, as DataFindr finds it")
     search = line.call("POST", "/searches", 202, json={"title": "Seattle weather"})["id"]
     while (state := line.call("GET", f"/searches/{search}"))["status"] in {"queued", "running"}:
@@ -132,24 +118,19 @@ def seattle(line: Trail, agents: Agents) -> dict[str, Any]:
         expect(not made["pinned"], f"{kind} never reached AgentOps")
 
     say("Agents on version 1")
-    data = line.http.get(f"/versions/{first['id']}/file").content
-    table = read_table("t.csv", data, max_bytes=10**8, max_rows=10**7)
-    setup = Plan(**plan)
-    ids = agents.add(
-        line,
-        "Seattle weather",
-        {
-            "forest": helper.learned(table, setup),
-            "tree": helper.learned(table, setup, "tree"),
-            "rules": helper.rule("precipitation > 0 and temp_max < 5 => snow; precipitation > 0 => rain; else => sun"),
-        },
-    )
+    ids = line.call("POST", f"/trails/{trail}/agents/free", 201)["agents"]
+    rules = helper.rule("precipitation > 0 and temp_max < 5 => snow; precipitation > 0 => rain; else => sun")
+    files = {"file": ("rules.csv", answers_of(line, trail, rules))}
+    made = line.call("POST", f"/trails/{trail}/agents/answers", 201, files=files, data={"name": "three rules"})
+    expect(made["answered"] == made["questions"] == 200, "answers from a file become an agent")
+    ids.append(made["id"])
     before = line.run(trail, first["id"], ids)
     say("  ", before["headline"], before["counts"])
     expect(before["sha256"] == first["sha256"], "the run is tied to the exact version")
 
-    say("The publisher's current file")
     current = next(f["url"] for f in view["source"]["files"] if "current/" in f["name"])
+    learned = after_reviews(line, trail, first["id"], before, current)
+    say("The publisher's current file")
     line.call("POST", f"/trails/{trail}/versions", 202, json={"url": current})
     view = line.done(trail)
     second = next(v for v in view["versions"] if v["origin"] == "current")
@@ -176,10 +157,44 @@ def seattle(line: Trail, agents: Agents) -> dict[str, Any]:
     return {
         "example": example,
         "suspected": len(suspected), "suspected_right": len(suspected & from_data), "from_data": len(from_data),
-        "trail": trail, "found": {k: hit[k] for k in ("name", "provider", "score", "notices")},
+        "learned": learned, "trail": trail, "found": {k: hit[k] for k in ("name", "provider", "score", "notices")},
         "versions": [{k: v[k] for k in ("number", "origin", "note", "rows", "sha256", "verdict", "quality_score")} for v in view["versions"]],
         "blocked": blocked, "before": _short(before), "after": _short(after), "again": _short(again),
     }  # fmt: skip
+
+
+def after_reviews(line: Trail, trail: str, version: str, run: dict[str, Any], current: str) -> dict[str, Any]:
+    """A person who knows the truth goes through 100 random rows. How many failures are suspected then? Afterwards the
+    reviews are taken back, so that the next step starts from nothing."""
+    say("A person goes through 100 random rows")
+    right = read_table("c.csv", httpx.get(current, timeout=60).content, max_bytes=10**8, max_rows=10**7)
+    truth = dict(zip((d.replace("/", "-") for d in right.column("date")), right.column("weather"), strict=True))
+    data = line.http.get(f"/versions/{version}/file").content
+    old = read_table("t.csv", data, max_bytes=10**8, max_rows=10**7)
+    wrong = {
+        i
+        for i, (d, w) in enumerate(zip(old.column("date"), old.column("weather"), strict=True), 1)
+        if truth[d.replace("/", "-")] != w
+    }
+    sample = line.call("GET", f"/versions/{version}/review", params={"kind": "sample", "limit": 100})["items"]
+    rows = {i["row"]: truth[i["record"]["date"].replace("/", "-")] for i in sample}
+    line.call("POST", f"/trails/{trail}/reviews/many", 204, json={"version_id": version, "rows": rows})
+    found = line.call("GET", f"/versions/{version}/review", params={"kind": "similar", "limit": 1})
+    trace = line.call("GET", f"/runs/{run['run_id']}/trace")
+    failed = [f for f in trace["failures"] if f["row"] not in rows]
+    suspected = [f for f in failed if f["cause"] == "data_suspected"]
+    result = {
+        "estimate": found["estimate"], "really_wrong": round(len(wrong) / len(old.rows), 4), "learned": found["learned"],
+        "failures_left": len(failed), "from_data": sum(f["row"] in wrong for f in failed),
+        "suspected": len(suspected), "suspected_right": sum(f["row"] in wrong for f in suspected),
+    }  # fmt: skip
+    say("  ", result)
+    low, high = found["estimate"]["range"]
+    expect(low <= result["really_wrong"] <= high, "the real share of wrong labels is inside the estimated range")
+    expect(result["suspected_right"] >= 0.6 * result["from_data"], "most failures from the data are suspected now")
+    for row in rows:
+        line.call("DELETE", f"/trails/{trail}/reviews/{version}/{row}", 204)
+    return result
 
 
 def _example(
@@ -225,7 +240,7 @@ def swapped(table: Table, label: str, share: float = 0.05) -> tuple[Table, set[i
 TITLES = {"car_evaluation": "Car evaluation", "penguins": "Palmer penguins", "mushroom": "Mushrooms"}
 
 
-def planted(line: Trail, agents: Agents, name: str) -> dict[str, Any]:
+def planted(line: Trail, name: str) -> dict[str, Any]:
     say(f"{name}, with 5% of the labels swapped")
     raw = gzip.decompress(httpx.get(PMLB.format(name), timeout=60, follow_redirects=True).content).decode()
     lines = list(csv.reader(io.StringIO(raw), delimiter="\t"))
@@ -234,24 +249,22 @@ def planted(line: Trail, agents: Agents, name: str) -> dict[str, Any]:
     # A row number as key, so that both files name the same record.
     truth = Table(["row_id", *lines[0]], [[str(i), *r] for i, r in enumerate(rows[:ROWS], 1)])
     published, wrong = swapped(truth, "target")
-    trail = line.call(
-        "POST", "/trails/upload", 201, files={"file": (f"{name}-5-percent-swapped.csv", published.to_csv())}
-    )["id"]
+    title = f"{name}-5-percent-swapped.csv"
+    for old in line.call("GET", "/trails"):  # start fresh, so that the script can be repeated
+        if old["title"] == title:
+            line.call("DELETE", f"/trails/{old['id']}", 204)
+    trail = line.call("POST", "/trails/upload", 201, files={"file": (title, published.to_csv())})["id"]
     inputs = [c for c in lines[0] if c != "target"]
     plan = {"label": "target", "inputs": inputs, "key": ["row_id"], "cases": 300}
     line.call("PUT", f"/trails/{trail}/plan", 202, json=plan)
     first = line.done(trail)["versions"][0]
     check = first["gate"]["labels"]
     say(f"  {first['verdict']}, label check {check['reliability']}, {check['suspects']} suspects")
-    setup = Plan(**plan)
-    ids = agents.add(
-        line, name, {"forest": helper.learned(published, setup), "tree": helper.learned(published, setup, "tree")}
-    )
+    ids = line.call("POST", f"/trails/{trail}/agents/free", 201)["agents"]
     before = line.run(trail, first["id"], ids)
-    forest = f"{name}, forest"
 
     def counted(trace: dict[str, Any]) -> list[dict[str, Any]]:
-        return [f for f in trace["failures"] if f["agent"].startswith(forest)]
+        return [f for f in trace["failures"] if f["agent"].startswith("random forest")]
 
     from_data = [f for f in counted(before) if f["row"] in wrong]
     suspected = [f for f in counted(before) if f["cause"] == "data_suspected"]
@@ -276,13 +289,14 @@ def planted(line: Trail, agents: Agents, name: str) -> dict[str, Any]:
             "again": f"We know which labels we swapped: the cause is right for all {len(counted(after))} failures of the first agent.",
         }  # fmt: skip
         result["example"] = _example(line, trail, copy, before, after, words)
-    expect(len(settled) == len(counted(after)), "after the correction every failure has the right cause")
+    expect(
+        bool(settled) and len(settled) == len(counted(after)), "after the correction every failure has the right cause"
+    )
     return result
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--email", required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--record", type=Path, help="write the example for the landing page")
     parser.add_argument("--quick", action="store_true", help="Seattle weather and one more table")
@@ -290,9 +304,8 @@ def main() -> None:
     line = Trail(get_settings().public_url)
     health = line.call("GET", "/health")
     expect(health["ready"], f"all three applications answer: {health['apps']}")
-    agents = Agents(options.email, _password())
-    result = {"seattle": seattle(line, agents)}
-    result["planted"] = [planted(line, agents, n) for n in (PLANTED[:1] if options.quick else PLANTED)]
+    result = {"seattle": seattle(line)}
+    result["planted"] = [planted(line, n) for n in (PLANTED[:1] if options.quick else PLANTED)]
     examples = [found.pop("example") for found in (result["seattle"], *result["planted"]) if "example" in found]
     if options.record:
         recorded = {"recorded_at": examples[0]["version"]["checked_at"], "examples": examples}

@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import random
+import re
 import time
 from collections import Counter
 from typing import Any
@@ -94,6 +95,7 @@ class FakeSentinel:
         self.doubts: list[dict[str, Any]] = []
         self.fail = ""
         self.names: set[str] = set()
+        self.kept: set[str] = set()
 
     def healthy(self) -> bool:
         return True
@@ -103,6 +105,7 @@ class FakeSentinel:
             if name in self.names:  # as the real one does
                 raise AppUnavailable("DataSentinel", f"A dataset named '{name}' already exists.")
             self.names.add(name)
+        self.kept = {form["text_columns"]} if form.get("text_columns") else set()
         version = f"sv{len(self.tables) + 1}"
         self.tables[version] = read_table("t.csv", data, max_bytes=10**9, max_rows=10**9)
         return {"dataset": {"id": dataset_id or "sd1"}, "version": {"id": version}}
@@ -120,7 +123,8 @@ class FakeSentinel:
         if kind == "row_count":
             return len(table.rows) < rule["min"], []
         if kind == "null_limit":
-            rows = [i for i, v in enumerate(table.column(c), 1) if not v]
+            words = set() if c in self.kept else {"NA", "None", "nan"}
+            rows = [i for i, v in enumerate(table.column(c), 1) if not v or v in words]
         elif kind == "allowed_values":
             rows = [i for i, v in enumerate(table.column(c), 1) if v and v not in rule["values"]]
         elif kind == "primary_key":
@@ -143,6 +147,10 @@ class FakeSentinel:
                 elif any(r[table.columns.index(x)] != was[before.columns.index(x)] for x in rule["columns"]):
                     rows.append(i)
             return bool(rows) or (not rule["allow_missing_rows"] and bool(set(old) - met)), rows
+        elif "not in" in rule["expression"]:
+            name = rule["expression"].split("`")[1]
+            words = re.findall(r"'([^']*)'", rule["expression"].split("not in")[1])
+            rows = [i for i, v in enumerate(table.column(name), 1) if v in words]
         else:  # the one expression that the tests use
             rows = [
                 i
@@ -191,6 +199,28 @@ class FakeOps:
         self.started: list[Any] = []
         self.answers: dict[str, Any] = {"good": self.good, "wet": lambda r, t: "rain"}
         self.status = "completed"
+        self.stopped: list[str] = []
+        self.resumed: list[str] = []
+        self.call: Any = None
+
+    def connect(self, name: str, endpoint: str, description: str = "") -> dict[str, Any]:
+        """An HTTP agent. The real one posts the question to its address as well."""
+
+        def ask(question: str) -> Any:
+            answer = self.call("/" + endpoint.split("/", 3)[3], json={"input": question})
+            return answer.json()["output"] if answer.is_success else RuntimeError(f"HTTP {answer.status_code}")
+
+        self.answers[name] = ask
+        ask.whole = True  # type: ignore[attr-defined]
+        return {"id": name, "name": name}
+
+    def stop(self, benchmark_id: str) -> None:
+        self.stopped.append(benchmark_id)
+        self.status = "cancelled"
+
+    def resume(self, benchmark_id: str) -> None:
+        self.resumed.append(benchmark_id)
+        self.status = "completed"
 
     @staticmethod
     def good(record: dict[str, str], trial: int) -> str:
@@ -213,10 +243,15 @@ class FakeOps:
         return str(len(self.started) - 1)
 
     def state(self, benchmark_id: str) -> dict[str, Any]:
-        return {"status": self.status, "error": "the server stopped" if self.status == "failed" else ""}
+        error = "the server stopped" if self.status == "failed" else ""
+        return {"status": self.status, "error": error, "done": 3, "total": 100}
 
     def wait(self, ask: Any, ready: Any, what: str) -> Any:
-        return ask()
+        for _ in range(1000):
+            if ready(state := ask()):
+                return state
+            time.sleep(0.01)
+        raise AssertionError("it never ended")
 
     def runs(self, benchmark_id: str) -> Any:
         from datatrail.agent import read_question
@@ -225,11 +260,15 @@ class FakeOps:
         for trial in range(trials):
             for case in self.pins[pin]["cases"]:
                 for a in agents:
-                    output = self.answers[a["id"]](read_question(case["input"]), trial)
+                    reply = self.answers[a["id"]]
+                    whole = getattr(reply, "whole", False)
+                    output = reply(case["input"]) if whole else reply(read_question(case["input"]), trial)
+                    error = str(output) if isinstance(output, Exception) else ""
+                    output = None if error else output
                     yield {
                         "id": "r", "number": 1, "configuration": a["label"], "case_key": case["key"], "trial": trial,
                         "outcome": "pass" if normal(output) == normal(case["expected"]) else "fail",
-                        "expected": case["expected"], "output": output, "error": "",
+                        "expected": case["expected"], "output": output, "error": error,
                     }  # fmt: skip
 
 
@@ -243,6 +282,8 @@ class Lab:
         self.settings = Settings(_env_file=None, data_dir=folder, poll_s=0.01)  # type: ignore[call-arg]
         self.app = create_app(self.settings, Apps(self.findr, self.sentinel, self.ops), self.web)  # type: ignore[arg-type]
         self.http = TestClient(self.app, base_url="http://127.0.0.1:8100", headers={"X-DataTrail": "1"})
+        # AgentOps does not send the header of the pages.
+        self.ops.call = TestClient(self.app, base_url="http://127.0.0.1:8100").post
 
     def call(self, method: str, path: str, status: int | None = None, **kw: Any) -> Any:
         answer = self.http.request(method, "/api" + path, **kw)

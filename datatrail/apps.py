@@ -65,17 +65,22 @@ class App:
             text = None
         if answer.status_code == 401:
             text = "the API key is missing or not valid. Run `datatrail setup` again."
+        if answer.status_code == 403 and "scope" in str(text):
+            text = f"{text}. Run `datatrail setup` again to get a key that may do this."
         code = 409 if answer.status_code == 409 else 502
         return AppUnavailable(self.name, str(text or f"it answered with HTTP {answer.status_code}."), status=code)
 
     def wait(self, ask: Callable[[], Any], ready: Callable[[Any], bool], what: str) -> Any:
-        end, pause = time.monotonic() + self.patience, self.poll
+        """Waits as long as something moves. A long run is fine, one that stands still is not."""
+        end, pause, last = time.monotonic() + self.patience, self.poll, None
         while True:
             state = ask()
             if ready(state):
                 return state
+            if state != last:
+                end, last = time.monotonic() + self.patience, state
             if time.monotonic() > end:
-                raise AppUnavailable(self.name, f"{what} did not finish within {self.patience:g} seconds.", status=504)
+                raise AppUnavailable(self.name, f"{what} made no progress for {self.patience:g} seconds.", status=504)
             time.sleep(pause)
             pause = min(pause * 1.3, 5 * self.poll)
 
@@ -220,6 +225,18 @@ class AgentOps(App):
     def state(self, benchmark_id: str) -> dict[str, Any]:
         state: dict[str, Any] = self.request("GET", f"/api/v1/ci/benchmarks/{benchmark_id}")
         return state
+
+    def stop(self, benchmark_id: str) -> None:
+        self.request("POST", f"/api/v1/ci/benchmarks/{benchmark_id}/cancel")
+
+    def resume(self, benchmark_id: str) -> None:
+        self.request("POST", f"/api/v1/ci/benchmarks/{benchmark_id}/resume")
+
+    def connect(self, name: str, endpoint: str, description: str = "") -> dict[str, Any]:
+        """Add an agent that answers over HTTP, or find the one with this name."""
+        body = {"name": name[:120], "endpoint": endpoint, "description": description[:4000]}
+        made: dict[str, Any] = self.request("PUT", "/api/v1/ci/agents", json=body)
+        return made
 
     def results(self, benchmark_id: str) -> dict[str, Any]:
         found: dict[str, Any] = self.request("GET", f"/api/v1/ci/benchmarks/{benchmark_id}/results")

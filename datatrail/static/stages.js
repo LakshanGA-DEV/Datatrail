@@ -70,14 +70,80 @@ export function verify(view, version, still = true) {
     <p class="gate-verdict">Verdict ${stamp(version.verdict)} <span class="small">on v${version.number}, ${short(version.sha256)}. Quality score ${version.quality_score?.toFixed(1) ?? "none"} of 100.</span></p>`;
 }
 
+/** What was learned from the answers of a person, and how far it can be trusted. */
+function learned(l) {
+  if (l.state === "early") return `<p class="estimate"><b>Not enough answers yet.</b> It takes ${int(l.needs.reviewed)} rows that you have looked at, and at least ${int(l.needs.each)} wrong and ${int(l.needs.each)} right labels among them. So far: ${many(l.reviewed, "row")}, ${int(l.wrong)} with a wrong label. The random sample is a good start.</p>`;
+  if (l.state === "missing") return '<p class="estimate"><b>scikit-learn is not installed.</b> Run <code class="inline">uv sync --all-extras</code> and start DataTrail again.</p>';
+  if (l.state === "unclear") return `<p class="estimate"><b>No pattern that holds.</b> Of ${many(l.reviewed, "row")} that you have looked at, ${int(l.wrong)} had a wrong label, but what they have in common does not predict the others. So no row is named. More answers may change that.</p>`;
+  return `<p class="estimate"><b>${many(l.rows, "more row")} ${l.rows === 1 ? "looks" : "look"} like the ones you corrected.</b> Tested on your own answers, ${int(l.hits)} of ${int(l.named)} rows named this way really had a wrong label.</p>
+    ${l.sure ? `<p style="margin-top:16px"><button type="button" class="btn btn-small" data-do="accept">Accept the ${int(l.sure)} surest ${l.sure === 1 ? "suggestion" : "suggestions"}</button></p><p class="hint">The number grows with the wrong labels that you confirm yourself. They are marked as accepted without a look, and you can take each one back.</p>` : ""}`;
+}
+
+/** One row at a time, so that a hundred of them are quick to go through. */
+export function review(data, kind, choices) {
+  const tabs = [["suspects", "Most doubtful"], ["sample", "Random sample"], ["similar", "Like your corrections"], ["settled", "Settled"]]
+    .map(([k, text]) => `<button type="button" class="tab" data-queue="${k}" aria-pressed="${k === kind}">${text}</button>`).join("");
+  const head = `<div class="tabs" role="group" aria-label="Which rows">${tabs}</div>`;
+  if (!data) return `${head}<p class="busy" style="margin-top:24px">Reading the rows</p>`;
+  const e = data.estimate, l = data.learned, about = {
+    similar: "Rows that look like the ones you corrected. DataTrail learns this from your answers, and it learns again after each one.",
+    suspects: "Rows that break a rule or that the label check doubts, the most doubtful first.",
+    sample: `Go through these ${int(e.of)} random rows in order, also the ones that look fine. They tell how many labels are wrong in the whole dataset.`,
+    settled: "Rows with a label that somebody has decided: you, or a newer version.",
+  }[kind];
+  const share = kind === "sample" && e.reviewed ? `<p class="estimate"><b>${int(e.wrong)} of the first ${int(e.reviewed)}</b> random rows ${e.wrong === 1 ? "has" : "have"} a wrong label. So between ${pct(e.range[0], 1)} and ${pct(e.range[1], 1)} of all labels are wrong. <span class="small">95% range. It gets narrower with every row.</span></p>` : "";
+  const lesson = kind === "similar" ? learned(l) : "";
+  const item = data.items[0];
+  if (!item && kind === "similar") return `${head}<p class="hint">${about}</p>${lesson}`;
+  if (!item) {
+    const none = { suspects: "No rule and no check speaks against any row. The random sample can still find what they miss.", sample: "No row has a label.", settled: "Nobody has settled a row yet." }[kind];
+    return `${head}<p class="hint">${about}</p><p class="empty" style="margin-top:16px">${none}</p>`;
+  }
+  const why = [item.suggested && `${item.like ? "Your corrections speak for" : "The label check suggests"} “${esc(item.suggested)}”. Chance that the label is wrong: ${pct(item.chance)}.`, ...item.rules.map((r) => `Breaks a rule: ${esc(r)}`)].filter(Boolean);
+  const state = item.right == null ? "" : item.right === item.label ? `<p class="settled"><b>Settled.</b> The label is right: ${esc(item.who)}.</p>` : `<p class="settled"><b>Settled.</b> “${esc(item.right)}” is right: ${esc(item.who)}.</p>`;
+  const first = item.right ?? (item.suggested || item.label);
+  const options = [...new Set([item.label, item.suggested, item.right, ...choices])].filter(Boolean);
+  return `${head}<p class="hint">${about}</p>${share}${lesson}
+    <div class="card" id="review-card"><div class="card-head"><span class="mono">row ${int(item.row)}</span><span class="mono">${int(data.skip + 1)} of ${int(data.total)}${kind === "settled" ? "" : `, ${int(data.open)} open`}</span></div>
+      <dl class="fields">${Object.entries(item.record).map(([k, v]) => `<div ${v.length > 60 ? 'class="long"' : ""}><dt>${esc(k)}</dt><dd>${esc(v || "(missing)")}</dd></div>`).join("")}</dl>
+      <p class="card-label">Label: <strong>${esc(item.label)}</strong></p>${why.map((w) => `<p class="hint">${w}</p>`).join("")}${state}
+      <form id="review-form" class="row" data-row="${item.row}"><button class="btn btn-small" name="keep" value="1">The label is right</button>
+        <span class="row"><select class="input" name="right" aria-label="Right label">${options.map((o) => `<option ${o === first ? "selected" : ""}>${esc(o)}</option>`).join("")}</select><button class="btn btn-small" name="keep" value="">This one is right</button></span></form>
+      <div class="row card-foot"><button type="button" class="link-btn" data-step="-1" ${data.skip ? "" : "disabled"}>Previous</button><button type="button" class="link-btn" data-step="1" ${data.skip + 1 < data.total ? "" : "disabled"}>Next</button>${item.reviewed ? `<button type="button" class="link-btn" data-undo="${item.row}">Take my answer back</button>` : ""}</div></div>`;
+}
+
+export function changes(c) {
+  if (!c) return '<p class="busy">Comparing</p>';
+  const facts = [many(c.same, "row") + " without a change", many(c.changed, "row") + " changed", many(c.added, "row") + " added", many(c.removed, "row") + " removed"];
+  const moves = c.labels.map((m) => `<tr><td>${esc(m.old || "(missing)")}</td><td>${esc(m.new || "(missing)")}</td><td class="n">${int(m.rows)}</td></tr>`).join("");
+  const others = c.columns.filter((x) => x.name !== c.label).map((x) => `${esc(x.name)} in ${many(x.rows, "row")}`).join(", ");
+  const rows = c.rows.slice(0, 20).map((r) => `<tr><td class="n">${int(r.was)}</td><td class="n">${int(r.row)}</td><td>${Object.entries(r.cells).map(([k, [a, b]]) => `<span class="mono small">${esc(k)}</span> ${esc(a || "(missing)")} → <b>${esc(b || "(missing)")}</b>`).join("<br>")}</td></tr>`).join("");
+  return `<p class="hint">v${c.new} next to v${c.old}: ${facts.join(", ")}.${c.gone.length ? ` Columns that are gone: ${esc(c.gone.join(", "))}.` : ""}${c.fresh.length ? ` New columns: ${esc(c.fresh.join(", "))}.` : ""}</p>
+    ${moves ? `<div class="table-wrap" style="margin-top:16px"><table class="data"><thead><tr><th>Label in v${c.old}</th><th>Label in v${c.new}</th><th class="n">Rows</th></tr></thead><tbody>${moves}</tbody></table></div>` : ""}
+    ${others ? `<p class="hint">Other columns with changes: ${others}.</p>` : ""}
+    ${rows ? `<div class="table-wrap" style="margin-top:16px"><table class="data"><thead><tr><th class="n">Row, v${c.old}</th><th class="n">Row, v${c.new}</th><th>What changed</th></tr></thead><tbody>${rows}</tbody></table></div>${c.changed > 20 ? `<p class="hint">The first 20 of ${int(c.changed)}.</p>` : ""}` : ""}`;
+}
+
 /* ---------------------------------------------------------------- 3 evaluate */
 
-export function scores(run) {
+/** Things a rate hides: missing answers, a wrong format, and one label that always fails. */
+export function details(trace, agent) {
+  const error = trace.errors?.[agent], lines = trace.by_label?.[agent] ?? [], out = [];
+  if (error) out.push(`<p class="notice"><b>${many(error.count, "question")} without an answer.</b> They count as failed. ${esc(agent)} said: ${esc(error.example)}</p>`);
+  const format = trace.failures.filter((f) => f.agent === agent && f.format).length;
+  if (format) out.push(`<p class="notice"><b>${many(format, "right answer")} with other words around ${format === 1 ? "it" : "them"}.</b> The test accepts the label alone. Tell the agent to answer with nothing else, and run it again.</p>`);
+  if (lines.length > 1) out.push(`<details class="quiet"><summary>How ${esc(agent)} does on each label</summary><div class="table-wrap" style="margin-top:16px"><table class="data"><thead><tr><th>Label</th><th class="n">Passed</th><th>It says instead</th></tr></thead><tbody>${lines.map((l) => `<tr><td>${esc(l.label)}</td><td class="n">${int(l.passed)} of ${int(l.total)}</td><td>${l.instead.map((x) => `${esc(x.answer)} (${int(x.count)})`).join(", ")}</td></tr>`).join("")}</tbody></table></div></details>`);
+  return out.join("");
+}
+
+export function scores(run, settled = {}) {
   return Object.entries(run.scores).map(([agent, s]) => {
+    const again = settled[agent], moved = again?.settled && again.passed !== s.passed;
     const rate = s.total ? s.passed / s.total : 0, [low, high] = s.range ?? [0, 0];
     return `<div class="result"><b>${esc(agent)}</b>
       <div class="range" role="img" aria-label="${pct(rate)} passed, 95% range ${pct(low)} to ${pct(high)}"><i style="left:${pct(low, 1)};width:${pct(high - low, 1)}"></i><em style="left:${pct(rate, 1)}"></em></div>
-      <span class="num">${s.passed}/${s.total} passed (${pct(rate)}) <span class="small" style="font-weight:400">95% range ${pct(low)}–${pct(high)}</span></span></div>`;
+      <span class="num">${s.passed}/${s.total} passed (${pct(rate)}) <span class="small" style="font-weight:400">95% range ${pct(low)}–${pct(high)}</span></span>
+      ${moved ? `<p class="again">With the ${many(again.settled, "settled label")} put right: <b>${again.passed}/${again.total}</b> (${pct(again.passed / again.total)}), 95% range ${pct(again.range[0])}–${pct(again.range[1])}</p>` : ""}</div>`;
   }).join("");
 }
 

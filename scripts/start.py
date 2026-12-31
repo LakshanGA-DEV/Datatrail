@@ -23,11 +23,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 GITHUB = "https://github.com/LakshanGA-DEV"
-#: folder names to look for, a file that this version of DataTrail needs, and where to clone from
+#: folder names to look for, a word in a file that this version of DataTrail needs, and where to clone from
 REPOS = {
-    "DataFindr": (("dataset-retrieval",), "backend/datafindr/data/library_updates.json", "dataset-retrieval"),
-    "DataSentinel": (("datasentiel",), "backend/datasentinel_engine/labels.py", "datasentiel"),
-    "AgentOps": (("agentops", "Agentops"), "backend/agentops_server/api/pipeline.py", "Agentops"),
+    "DataFindr": (
+        ("dataset-retrieval",),
+        ("backend/datafindr/data/library_updates.json", "seattle"),
+        "dataset-retrieval",
+    ),
+    "DataSentinel": (("datasentiel",), ("backend/app/routers/datasets.py", "text_columns"), "datasentiel"),
+    "AgentOps": (
+        ("agentops", "Agentops"),
+        ("backend/agentops_server/api/pipeline.py", '@router.put("/agents"'),
+        "Agentops",
+    ),
 }
 DATABASE = "postgresql+psycopg://datasentinel:datasentinel@127.0.0.1:5439/datasentinel"
 REDIS = "redis://127.0.0.1:6389/0"
@@ -44,7 +52,7 @@ def find(folder: Path) -> dict[str, Path]:
         path = next((folder / n for n in names if (folder / n / "backend").is_dir()), None)
         if path is None:
             fail(f"{app} is not in {folder}. Get it with:\n  git clone {GITHUB}/{repo}.git {folder / names[0]}")
-        elif not (path / needed).exists():
+        elif not (path / needed[0]).exists() or needed[1] not in (path / needed[0]).read_text(encoding="utf-8"):
             fail(f"{path} is older than DataTrail needs. Update it with git pull, or see the README.")
         else:
             found[app] = path

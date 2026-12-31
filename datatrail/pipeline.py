@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import json
+import logging
 import random
 import re
-from collections import defaultdict
-from collections.abc import Iterable
+from collections import Counter, OrderedDict, defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import asdict
 from datetime import datetime
+from threading import Lock
 from typing import Any, Literal
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import blame, evalset
@@ -21,9 +23,15 @@ from .config import Settings
 from .db import Case, Pin, Review, Run, Store, Trail, Version, new_id, now
 from .errors import TrailError, conflict, not_found
 from .evalset import Plan
-from .table import Table, digest, read_table
+from .learn import IN_BULK, Learner
+from .table import Table, digest, read_table, stored
 
+log = logging.getLogger("datatrail")
 Mode = Literal["first", "copy", "correction"]
+#: Words that DataSentinel reads as a missing value, unless a column is kept as text.
+NULL_WORDS = {"NA", "N/A", "n/a", "#N/A", "NULL", "null", "Null", "None", "NaN", "nan", "NaT"}
+#: "None" is a category in many datasets. The others hardly ever are.
+MISSING_WORDS = NULL_WORDS - {"None"}
 Damage = Literal["swap_one", "swap", "blank", "repeat", "drop_column"]
 DAMAGES: dict[Damage, str] = {
     "swap_one": "One label swapped for another that also occurs",
@@ -33,6 +41,8 @@ DAMAGES: dict[Damage, str] = {
     "drop_column": "The label column dropped",
 }
 USABLE = {"PASS", "WARNING"}
+#: Cells of tables that stay in memory, about 200 MB.
+KEPT_CELLS = 3_000_000
 ROW = "datatrail_row"
 
 
@@ -56,11 +66,22 @@ def get(session: Session, model: Any, object_id: str, what: str) -> Any:
     return found
 
 
-def _same_key(value: str) -> str:
-    """2012/1/2 and 2012-01-02 name the same row, and so do 7 and 7.0."""
+def _plain(value: str) -> str:
+    """The same value in one spelling: 2012/1/2 and 2012-01-02, 7 and 7.0. Long numbers keep every digit, and 007
+    stays another ID than 7."""
     value = value.strip()
-    if match := re.fullmatch(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", value):
+    if match := re.fullmatch(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T]00:00(?::00)?)?", value):
         return f"{match[1]}-{int(match[2]):02d}-{int(match[3]):02d}"
+    if match := re.fullmatch(r"(-?(?:0|[1-9]\d*))\.(\d*?)0*", value):
+        return f"{match[1]}.{match[2]}" if match[2] else match[1]
+    return value
+
+
+def _measured(value: str) -> str:
+    """For values that are compared, not looked up: 1e-05 and 0.00001 are the same as well."""
+    value = _plain(value)
+    if re.fullmatch(r"-?\d+", value) and len(value) > 15:
+        return value
     try:
         return repr(float(value))
     except ValueError:
@@ -68,44 +89,82 @@ def _same_key(value: str) -> str:
 
 
 def match_rows(old: Table, new: Table, plan: Plan) -> dict[int, int]:
-    """Row numbers of the same record in two versions. With a key, by the key. Without one, only rows at the same
-    place whose visible values are unchanged, because anything else would be a guess."""
+    """Row numbers of the same record in two versions.
+
+    With a key, by the key. Without one, by what the agent sees of a row: the same place with the same content, or the
+    same content at another place when only one row in each version has it. Anything else would be a guess."""
     if plan.key and all(k in old.columns and k in new.columns for k in plan.key):
 
         def keys(table: Table) -> dict[tuple[str, ...], int]:
             found: dict[tuple[str, ...], int] = {}
             for number, values in enumerate(zip(*(table.column(k) for k in plan.key), strict=True), 1):
-                found.setdefault(tuple(_same_key(v) for v in values), number)
+                found.setdefault(tuple(_plain(v) for v in values), number)
             return found
 
         after = keys(new)
         return {number: after[key] for key, number in keys(old).items() if key in after}
     shared = [c for c in plan.inputs if c in old.columns and c in new.columns]
-    if len(old.rows) != len(new.rows) or not shared:
+    if not shared:
         return {}
-    pairs = zip(
-        zip(*(old.column(c) for c in shared), strict=True),
-        zip(*(new.column(c) for c in shared), strict=True),
-        strict=True,
+
+    def contents(table: Table) -> list[tuple[str, ...]]:
+        return [tuple(_measured(v) for v in row) for row in zip(*(table.column(c) for c in shared), strict=True)]
+
+    before, now_has = contents(old), contents(new)
+    found = (
+        {i: i for i, (a, b) in enumerate(zip(before, now_has, strict=True), 1) if a == b}
+        if len(before) == len(now_has)
+        else {}
     )
-    return {
-        i: i
-        for i, (a, b) in enumerate(pairs, 1)
-        if all(_same_key(x) == _same_key(y) for x, y in zip(a, b, strict=True))
-    }
+    once, once_now = Counter(before), Counter(now_has)
+    places = {content: i for i, content in enumerate(now_has, 1) if once_now[content] == 1}
+    for i, content in enumerate(before, 1):
+        if i not in found and once[content] == 1 and content in places:
+            found[i] = places[content]
+    return dict(sorted(found.items()))
 
 
 class Pipeline:
     def __init__(self, settings: Settings, store: Store, apps: Apps, *, web: httpx.BaseTransport | None = None) -> None:
         self.settings, self.store, self.apps, self.web = settings, store, apps, web
+        self._tables: OrderedDict[str, Table] = OrderedDict()
+        self._columns: dict[str, list[dict[str, Any]]] = {}
+        self._lock = Lock()
+        self.learner = Learner()
 
     # ---------------------------------------------------------------- versions
 
     def table(self, version: Version) -> Table:
-        limit = self.settings.max_file_mb * 1_000_000
-        return read_table("table.csv", self.store.get(version.sha256), max_bytes=limit * 4, max_rows=10**9)
+        """Versions never change, so the last few that were read are kept."""
+        with self._lock:
+            if version.sha256 in self._tables:
+                self._tables.move_to_end(version.sha256)
+                return self._tables[version.sha256]
+        table = stored(self.store.get(version.sha256))
+        with self._lock:
+            self._tables[version.sha256] = table
+            while (
+                len(self._tables) > 1 and sum(len(t.rows) * len(t.columns) for t in self._tables.values()) > KEPT_CELLS
+            ):
+                self._tables.popitem(last=False)
+        return table
 
-    def _read(self, name: str, data: bytes) -> Table:
+    def columns(self, version: Version) -> list[dict[str, Any]]:
+        """What each column holds, for the form that turns rows into questions."""
+        if version.sha256 not in self._columns:
+            table = self.table(version)
+            self._columns[version.sha256] = [
+                {
+                    "name": name,
+                    "different": len(set(values)),
+                    "missing": sum(not v for v in values),
+                    "examples": list(dict.fromkeys(v[:60] for v in values if v))[:3],
+                }
+                for name, values in ((c, table.column(c)) for c in table.columns)
+            ]
+        return self._columns[version.sha256]
+
+    def read(self, name: str, data: bytes) -> Table:
         return read_table(name, data, max_bytes=self.settings.max_file_mb * 1_000_000, max_rows=self.settings.max_rows)
 
     def _add_version(self, session: Session, trail: Trail, table: Table, origin: str, **values: Any) -> Version:
@@ -123,6 +182,17 @@ class Pipeline:
         trail.versions.append(version)
         session.flush()
         return version
+
+    def forget(self, trail_id: str) -> None:
+        with self.store.session() as session:
+            trail = get(session, Trail, trail_id, "This trail")
+            hashes = {v.sha256 for v in trail.versions}
+            session.delete(trail)
+        self.store.drop_unused(hashes)
+        with self._lock:
+            for sha256 in hashes:
+                self._tables.pop(sha256, None)
+                self._columns.pop(sha256, None)
 
     # ---------------------------------------------------------------- 1 find
 
@@ -174,10 +244,10 @@ class Pipeline:
                 "The file is not the one that DataFindr inspected. Its source changed in between; try again.",
                 code="changed_meanwhile",
             )
-        return data, self._read(profile["file_url"].split("?")[0], data)
+        return data, self.read(profile["file_url"].split("?")[0], data)
 
     def upload(self, name: str, data: bytes) -> str:
-        table = self._read(name, data)
+        table = self.read(name, data)
         base = f"upload:{slug(name.rsplit('.', 1)[0])}"
         with self.store.session() as session:
             taken = set(session.scalars(select(Trail.dataset_id).where(Trail.dataset_id.startswith(base))))
@@ -205,6 +275,9 @@ class Pipeline:
             for i, rule in enumerate(rules):
                 if not str(rule.get("expression", "")).strip():
                     raise TrailError(f"Rule {i + 1} is empty.")
+            if trail.plan and trail.plan["label"] != plan.label:
+                # What people said about the old column says nothing about the new one.
+                session.execute(delete(Review).where(Review.trail_id == trail_id))
             trail.plan = asdict(plan) | {
                 "rules": [{"expression": str(r["expression"]).strip(), "blocks": bool(r.get("blocks"))} for r in rules]
             }
@@ -216,6 +289,17 @@ class Pipeline:
         return Plan(**{k: v for k, v in trail.plan.items() if k != "rules"})
 
     # ---------------------------------------------------------------- 2 check
+
+    def check_all(self, trail_id: str, say: Callable[[str], None]) -> None:
+        """After a change of the plan, every version is judged again under the new rules, the oldest first."""
+        with self.store.session() as session:
+            versions: list[tuple[str, int, Mode]] = [
+                (v.id, v.number, v.gate.get("mode") or ("copy" if v.origin == "damaged" else "correction"))
+                for v in get(session, Trail, trail_id, "This trail").versions
+            ]
+        for i, (version_id, number, mode) in enumerate(versions):
+            say(f"DataSentinel checks version {number}")
+            self.check(version_id, mode if i else "first")
 
     @staticmethod
     def trusted(trail: Trail, version: Version) -> Version | None:
@@ -232,19 +316,25 @@ class Pipeline:
         with self.store.session() as session:
             version = get(session, Version, version_id, "This version")
             trail = get(session, Trail, version.trail_id, "This trail")
-            plan, table = self.plan(trail), self.table(version)
+            plan, table, first = self.plan(trail), self.table(version), self.table(trail.versions[0])
             trusted = self.trusted(trail, version)
             before = self.table(trusted) if trusted else None
             extra = trail.plan.get("rules", [])
             dataset, contract = trail.sentinel_dataset or None, trail.sentinel_contract or None
             name, label, note = trail.dataset_id, shown_as(trail), version.note
             reference = trusted.sentinel_version if trusted else None
-        key = plan.key or [ROW]
-        sent = table if plan.key else _numbered(table)
+            earlier = (trusted.gate.get("ids") if trusted else None) or None
+        key, ids = plan.key or [ROW], None
+        if not plan.key and before is not None and mode == "correction":
+            ids = _keep_numbers(before, table, plan, earlier)
+        sent = table if plan.key else _numbered(table, ids or (earlier if mode == "copy" else None))
         rules = contract_rules(plan, key, table, before, extra, "copy" if mode == "copy" else "correction")
         sentinel = self.apps.sentinel
+        # Usually "None" or "NA" means that a value is missing. As a label it is an answer like any other.
+        words = NULL_WORDS & set(evalset.labels(first, plan.label))
         stored = sentinel.upload(
             label, sent.to_csv(), dataset, source=name, note=note[:2000], project="DataTrail",
+            text_columns=plan.label if words and plan.label in table.columns else "",
         )  # fmt: skip
         contract = sentinel.save_contract(f"DataTrail {label}"[:120], rules, contract)
         with self.store.session() as session:  # keep these even if the analysis fails
@@ -254,7 +344,9 @@ class Pipeline:
         reference = reference if reference != stored["version"]["id"] else None
         has_label = plan.label in table.columns
         analysis = sentinel.analyse(stored["version"]["id"], contract, reference, plan.label if has_label else None)
-        gate = self._gate(analysis, {r["id"]: r for r in rules}, mode)
+        gate: dict[str, Any] = self._gate(analysis, {r["id"]: r for r in rules}, mode) | {"ids": ids}
+        if gate["labels"]:
+            gate["labels"]["listed"] = _own_words(gate["labels"]["listed"], table.column(plan.label))
         with self.store.session() as session:
             version = get(session, Version, version_id, "This version")
             version.analysis_id, version.verdict = analysis["id"], analysis["decision"]
@@ -278,7 +370,7 @@ class Pipeline:
                     "actual": r["actual"],
                     "rows": self.apps.sentinel.rows_breaking(analysis["id"], r["rule_id"]),
                     # In a correction, a changed label is the point and not a fault.
-                    "hint": not (r["rule_id"] == "rows.kept" and mode != "copy"),
+                    "hint": not (r["rule_id"] in {"rows.kept", "inputs.kept"} and mode != "copy"),
                 }
         return {
             "summary": decision["summary"],
@@ -309,7 +401,7 @@ class Pipeline:
             trail = get(session, Trail, trail_id, "This trail")
             source, plan = dict(trail.source), self.plan(trail)
         if upload is not None:
-            data, table = upload[1], self._read(*upload)
+            data, table = upload[1], self.read(*upload)
             values = {"origin": "upload", "note": f"Uploaded as {upload[0]}", "source_url": ""}
         else:
             if url not in {f["url"] for f in source.get("files", [])}:
@@ -324,29 +416,66 @@ class Pipeline:
             return self._add_version(session, trail, table, source_sha256=digest(data), **values).id
 
     def review(self, trail_id: str, version_id: str, row: int, right: str, note: str = "") -> None:
-        with self.store.session() as session:
-            trail = get(session, Trail, trail_id, "This trail")
-            version = get(session, Version, version_id, "This version")
-            if version.trail_id != trail.id or not 1 <= row <= version.rows:
-                raise not_found("This row")
-            if not right.strip():
-                raise TrailError("The right label cannot be empty.")
-            label = self.table(version).column(self.plan(trail).label)[row - 1]
-            found = session.scalar(select(Review).where(Review.version_id == version_id, Review.row == row))
-            if found is None:
-                session.add(
-                    Review(
-                        trail_id=trail_id, version_id=version_id, row=row, label=label, right=right.strip(), note=note
-                    )
-                )
-            else:
-                found.right, found.note, found.created_at = right.strip(), note, now()
+        self.review_many(trail_id, version_id, {row: right}, note)
 
-    def _reviewed(self, session: Session, trail: Trail, version: Version, table: Table) -> dict[int, str]:
-        """Right labels that people gave, by the row numbers of this version. The newest word counts."""
+    def review_many(self, trail_id: str, version_id: str, rows: dict[int, str], note: str = "") -> None:
+        """A person says what the right labels are. All of them are stored, or none."""
+        with self.store.session() as session:
+            trail, version = self._own(session, trail_id, version_id)
+            labels = self.table(version).column(self.plan(trail).label)
+            known = {
+                r.row: r
+                for r in session.scalars(select(Review).where(Review.version_id == version_id))
+            }  # fmt: skip
+            for row, right in rows.items():
+                if not 1 <= row <= version.rows:
+                    raise not_found("This row")
+                if not right.strip():
+                    raise TrailError("The right label cannot be empty.")
+                if row in known:
+                    found = known[row]
+                    found.right, found.note, found.created_at = right.strip(), note, now()
+                else:
+                    session.add(
+                        Review(
+                            trail_id=trail_id, version_id=version_id, row=row, label=labels[row - 1],
+                            right=right.strip(), note=note,
+                        )
+                    )  # fmt: skip
+
+    def unreview(self, trail_id: str, version_id: str, row: int) -> None:
+        """Take back what was said about a record, also when it was said about another version of it."""
+        with self.store.session() as session:
+            trail, version = self._own(session, trail_id, version_id)
+            table, gone = self.table(version), 0
+            for review in session.scalars(select(Review).where(Review.trail_id == trail_id)):
+                if review.version_id == version_id:
+                    place = review.row
+                else:
+                    seen = get(session, Version, review.version_id, "The reviewed version")
+                    place = match_rows(self.table(seen), table, self.plan(trail)).get(review.row, 0)
+                if place == row:
+                    session.delete(review)
+                    gone += 1
+            if not gone:
+                raise not_found("A review of this row")
+
+    @staticmethod
+    def _own(session: Session, trail_id: str, version_id: str) -> tuple[Trail, Version]:
+        trail, version = get(session, Trail, trail_id, "This trail"), get(session, Version, version_id, "This version")
+        if version.trail_id != trail.id:
+            raise not_found("This version")
+        return trail, version
+
+    def reviewed(self, session: Session, trail: Trail, version: Version, table: Table) -> dict[int, str]:
+        """Right labels that people gave, by the row numbers of this version."""
+        return {row: r.right for row, r in self.judged(session, trail, version, table).items()}
+
+    def judged(self, session: Session, trail: Trail, version: Version, table: Table) -> dict[int, Review]:
+        """The reviews that hold for this version, by its row numbers. The newest word counts."""
         plan, values = self.plan(trail), table.column(self.plan(trail).label)
         places: dict[str, dict[int, int]] = {}
-        found: dict[int, str] = {}
+        found: dict[int, Review] = {}
         for review in session.scalars(select(Review).where(Review.trail_id == trail.id).order_by(Review.created_at)):
             if review.version_id not in places:
                 seen = get(session, Version, review.version_id, "The reviewed version")
@@ -358,7 +487,7 @@ class Pipeline:
             row = places[review.version_id].get(review.row)
             # Another label than the one that was reviewed is another question.
             if row is not None and values[row - 1] in {review.label, review.right}:
-                found[row] = review.right
+                found[row] = review
         return found
 
     def correct(self, trail_id: str) -> str:
@@ -373,7 +502,7 @@ class Pipeline:
             values = table.column(plan.label)
             changes = {
                 row: right
-                for row, right in self._reviewed(session, trail, base[-1], table).items()
+                for row, right in self.reviewed(session, trail, base[-1], table).items()
                 if right != values[row - 1]
             }
             if not changes:
@@ -404,7 +533,7 @@ class Pipeline:
                 return pin_id
             plan, table = self.plan(trail), self.table(version)
             first = next((v.pins[0] for v in trail.versions if v.pins), None)
-            rows, answers = None, sorted(evalset.labels(table, plan.label))
+            rows, answers = None, evalset.answers(table, plan.label)
             if first is not None:
                 origin = get(session, Version, first.version_id, "This version")
                 same = match_rows(self.table(origin), table, plan)
@@ -427,6 +556,21 @@ class Pipeline:
             session.add(pin)
             return pin.id
 
+    def questions(self, trail: Trail, form: str) -> bytes:
+        """The test set of the first version without the right answers."""
+        plan, table = self.plan(trail), self.table(trail.versions[0])
+        cases = evalset.build_cases(table, plan)
+        shown = [c for c in dict.fromkeys([*plan.key, *plan.inputs]) if c not in {"row", "question", "answer"}]
+        rows = []
+        for case in cases:
+            number = evalset.row_of(case["key"])
+            values = dict(zip(table.columns, table.rows[number - 1], strict=True))
+            rows.append([str(number), *(values[c] for c in shown), case["input"], ""])
+        columns = ["row", *shown, "question", "answer"]
+        if form == "csv":
+            return Table(columns, rows).to_csv()
+        return "".join(json.dumps(dict(zip(columns, r, strict=True)), ensure_ascii=False) + "\n" for r in rows).encode()
+
     def _provenance(self, trail: Trail, version: Version) -> dict[str, Any]:
         found = [c["text"] for c in version.gate.get("checks", []) if c["state"] == "warn"]
         return {
@@ -444,19 +588,31 @@ class Pipeline:
         }
 
     def start_run(self, pin_id: str, agent_ids: list[str], trials: int) -> str:
+        with self.store.session() as session:
+            version = get(session, Version, get(session, Pin, pin_id, "This test set").version_id, "This version")
+            title = get(session, Trail, version.trail_id, "This trail").title[:60]
+        own = rf"^{re.escape(title)}( [0-9a-f]{{4}})?, "  # how `practice` names an agent of this dataset
         known = {a["id"]: a for a in self.apps.agentops.agents()}
         chosen = [known[i] for i in dict.fromkeys(agent_ids) if i in known]
         if not chosen or len(chosen) != len(set(agent_ids)):
             raise TrailError("Choose agents that are active in AgentOps.")
-        agents = [a | {"label": f"{a['name']} v{a['version']}"[:160]} for a in chosen]
+        agents: list[dict[str, Any]] = []
+        for a in chosen:
+            label = base = f"{re.sub(own, '', a['name'])} v{a['version']}"[:150]
+            taken = {x["label"] for x in agents}
+            for i in range(2, len(chosen) + 2):
+                if label not in taken:
+                    break
+                label = f"{base} ({i})"
+            agents.append(a | {"label": label})
         with self.store.session() as session:
             pin = get(session, Pin, pin_id, "This test set")
             run = Run(id=new_id(), pin_id=pin.id, agents=agents, trials=trials, status="running")
             session.add(run)
             return run.id
 
-    def finish_run(self, run_id: str) -> None:
-        """Start the benchmark, wait for it and keep one line per agent and row."""
+    def finish_run(self, run_id: str, say: Callable[[str], None] = lambda _: None) -> None:
+        """Start the benchmark, or go on with one that is already running, and keep one line per agent and row."""
         ops = self.apps.agentops
         with self.store.session() as session:
             run = get(session, Run, run_id, "This run")
@@ -464,18 +620,32 @@ class Pipeline:
             version = get(session, Version, pin.version_id, "This version")
             trail = get(session, Trail, version.trail_id, "This trail")
             name = f"{trail.title[:150]} v{version.number}"
-            sentinel_version, target = version.sentinel_version, pin.agentops_version
-            agents, trials, seed = run.agents, run.trials, run.seed
+            sentinel_version, target, benchmark = version.sentinel_version, pin.agentops_version, run.benchmark_id
+            agents, trials, seed, choices = run.agents, run.trials, run.seed, pin.answers
+        resumed = False
+
+        def ask() -> dict[str, Any]:
+            nonlocal resumed
+            state = ops.state(benchmark)
+            if state["status"] == "interrupted" and not resumed:  # AgentOps was restarted; its answers are kept
+                resumed = True
+                ops.resume(benchmark)
+                return state | {"status": "queued"}
+            if state.get("total"):
+                say(f"AgentOps runs the agents: {state.get('done', 0):,} of {state['total']:,} answers")
+            return state
+
         try:
-            benchmark = ops.start(name, target, agents, trials, seed)
-            with self.store.session() as session:
-                get(session, Run, run_id, "This run").benchmark_id = benchmark
-            state = ops.wait(
-                lambda: ops.state(benchmark), lambda b: b["status"] not in {"queued", "running"}, "The benchmark"
-            )
+            if not benchmark:
+                benchmark = ops.start(name, target, agents, trials, seed)
+                with self.store.session() as session:
+                    get(session, Run, run_id, "This run").benchmark_id = benchmark
+            state = ops.wait(ask, lambda b: b["status"] not in {"queued", "running"}, "The benchmark")
+            if state["status"] == "cancelled":
+                raise TrailError("The run was stopped. Nothing of it is counted.")
             if state["status"] != "completed":
                 raise TrailError(f"The benchmark ended as {state['status']}. {state.get('error') or ''}".strip())
-            cases = _one_per_row(ops.runs(benchmark))
+            cases = _one_per_row(ops.runs(benchmark), choices)
         except TrailError:
             with self.store.session() as session:
                 run = get(session, Run, run_id, "This run")
@@ -492,7 +662,18 @@ class Pipeline:
                     agent["label"]: {"passed": passed, "total": len(mine), "range": blame.wilson(passed, len(mine))}
                 }
         link = f"{self.settings.agentops_url.rstrip('/')}/api/v1/ci/benchmarks/{benchmark}"
-        self.apps.sentinel.link(sentinel_version, "experiment", f"AgentOps: {name}", link, f"{len(cases)} answers")
+        try:
+            self.apps.sentinel.link(sentinel_version, "experiment", f"AgentOps: {name}", link, f"{len(cases)} answers")
+        except TrailError as error:  # the run itself is complete
+            log.warning("the run could not be linked in DataSentinel: %s", error.message)
+
+    def stop(self, run_id: str) -> None:
+        with self.store.session() as session:
+            run = get(session, Run, run_id, "This run")
+            if run.status not in {"queued", "running"} or not run.benchmark_id:
+                raise conflict("This run is not running.")
+            benchmark = run.benchmark_id
+        self.apps.agentops.stop(benchmark)
 
     # ---------------------------------------------------------------- 4 trace
 
@@ -515,8 +696,13 @@ class Pipeline:
             for row, place in match_rows(table, after, plan).items():
                 if now_says[place - 1].strip():
                     known.settled[row] = (now_says[place - 1], who)
-        for row, right in self._reviewed(session, trail, version, table).items():
-            known.settled[row] = (right, "a person reviewed it")
+        judged = self.judged(session, trail, version, table)
+        for row, review in judged.items():
+            how = (
+                "a person accepted the suggestions for many rows" if review.note == IN_BULK else "a person reviewed it"
+            )
+            known.settled[row] = (review.right, how)
+        known.similar = self.learner.look(version.sha256, table, plan, judged).rows
         for found in version.gate.get("broken", {}).values():
             if found["hint"]:
                 for row in found["rows"]:
@@ -539,7 +725,12 @@ class Pipeline:
             items: list[dict[str, Any]] = []
             counts: dict[str, dict[blame.Cause, int]] = defaultdict(lambda: dict.fromkeys(blame.CAUSES, 0))
             lucky = 0
+            errors: dict[str, dict[str, Any]] = {}
+            choices = {blame.normal(a) for a in pin.answers}
             for case in run.cases:
+                if case.error and not case.answer:
+                    first = errors.setdefault(case.agent, {"count": 0, "example": case.error[:300]})
+                    first["count"] += 1
                 if case.outcome == "pass":
                     right = known.settled.get(case.row)
                     lucky += right is not None and blame.normal(right[0]) != blame.normal(case.label)
@@ -549,18 +740,34 @@ class Pipeline:
                 found = blame.explain(case.row, case.label, case.answer, known, answers[case.row].values())
                 if case.error and found.cause in {"open", "data_suspected"} and not case.answer:
                     found = blame.Finding("agent", [f"The agent gave no answer: {case.error}"])
+                wrapped = blame.inside(case.answer, choices)
+                if wrapped and wrapped == blame.normal(case.label) and found.cause in {"open", "data_suspected"}:
+                    # It agrees with the label, so whether the label is right does not matter for this failure.
+                    found = blame.Finding("agent", ["The agent gave the expected label, but not only the label."])
+                if wrapped:
+                    found.evidence.append(
+                        f"The answer contains '{wrapped}' and more text around it. The test accepts the label alone."
+                    )
+                if case.asked > 1 and case.missed < case.asked:
+                    found.evidence.append(f"Asked {case.asked} times, it failed {case.missed} times.")
                 counts[case.agent][found.cause] += 1
-                doubt = known.doubted.get(case.row, ("", 0.0))
+                doubt = max(
+                    known.similar.get(case.row, ("", 0.0)), known.doubted.get(case.row, ("", 0.0)), key=lambda d: d[1]
+                )
+                agrees = found.cause == "data_suspected" and blame.normal(doubt[0]) == blame.normal(case.answer) != ""
+                if agrees:
+                    found.evidence.append("The agent answered exactly this label.")
                 items.append(
                     {
                         "agent": case.agent, "row": case.row, "label": case.label, "answer": case.answer,
                         "error": case.error, "cause": found.cause, "evidence": found.evidence, "right": found.right_label,
-                        "suggested": doubt[0], "doubt": doubt[1], "agentops_number": case.agentops_number,
+                        "suggested": doubt[0], "doubt": doubt[1], "agrees": agrees, "agentops_number": case.agentops_number,
+                        "wrapped": wrapped, "format": bool(wrapped) and wrapped == blame.normal(case.label), "asked": case.asked, "missed": case.missed,
                         "record": dict(zip(table.columns, table.rows[case.row - 1], strict=True)),
                     }
                 )  # fmt: skip
             order = {c: i for i, c in enumerate(("data", "both", "data_suspected", "open", "agent"))}
-            items.sort(key=lambda i: (order[i["cause"]], -i["doubt"], i["row"], i["agent"]))
+            items.sort(key=lambda i: (order[i["cause"]], not i["agrees"], -i["doubt"], i["row"], i["agent"]))
             total = {c: sum(per[c] for per in counts.values()) for c in blame.CAUSES}
             return {
                 "run_id": run.id,
@@ -572,6 +779,9 @@ class Pipeline:
                 "counts": total,
                 "per_agent": {agent: per | {"headline": blame.headline(per)} for agent, per in counts.items()},
                 "passed_on_a_wrong_label": lucky,
+                "errors": errors,
+                "settled": _settled_scores(run, known),
+                "by_label": _by_label(run),
                 "outcomes": {
                     agent["label"]: [
                         [c.row, c.outcome] for c in sorted(run.cases, key=lambda c: c.row) if c.agent == agent["label"]
@@ -589,9 +799,46 @@ def _questions(plan: dict[str, Any]) -> tuple[Any, ...]:
     return tuple(str(plan.get(k)) for k in ("label", "inputs", "key", "cases", "seed", "instruction"))
 
 
-def _numbered(table: Table) -> Table:
-    """Without a key, the place in the file identifies a row. The gate needs a column for that."""
-    return Table([ROW, *table.columns], [[str(i), *row] for i, row in enumerate(table.rows, 1)])
+def _own_words(listed: list[dict[str, Any]], labels: list[str]) -> list[dict[str, Any]]:
+    """DataSentinel stores True, 1.0 and +1 as true, 1 and 1. Here they are shown as the file has them."""
+
+    def form(text: str) -> Any:
+        try:
+            return float(text)
+        except ValueError:
+            return text.strip().lower()
+
+    own: dict[Any, str] = {}
+    for label, _ in Counter(labels).most_common():
+        own.setdefault(form(label), label)
+    return [
+        item
+        | {"given": labels[item["row"] - 1], "suggested": own.get(form(item["suggested"]), item["suggested"])}
+        for item in listed
+    ]  # fmt: skip
+
+
+def _numbered(table: Table, ids: list[int] | None = None) -> Table:
+    """Without a key, a number identifies a row. The gate needs a column for that."""
+    if ids is None or len(ids) != len(table.rows):
+        ids = list(range(1, len(table.rows) + 1))
+    return Table([ROW, *table.columns], [[str(i), *row] for i, row in zip(ids, table.rows, strict=True)])
+
+
+def _keep_numbers(before: Table, table: Table, plan: Plan, earlier: list[int] | None) -> list[int] | None:
+    """The numbers of the trusted version for rows that are found again, and new ones for the others, so that one
+    added row does not make all rows below it look changed. None when nothing moved."""
+    old = earlier or list(range(1, len(before.rows) + 1))
+    ids, following = [0] * len(table.rows), max(old) + 1
+    for row, place in match_rows(before, table, plan).items():
+        ids[place - 1] = old[row - 1]
+    if len(before.rows) == len(table.rows):  # a changed row that stayed where it was
+        taken = set(ids)
+        ids = [i or (o if o not in taken else 0) for i, o in zip(ids, old, strict=True)]
+    for place, number in enumerate(ids):
+        if not number:
+            ids[place], following = following, following + 1
+    return None if ids == list(range(1, len(table.rows) + 1)) else ids
 
 
 def contract_rules(
@@ -608,6 +855,17 @@ def contract_rules(
             "description": f"Every row has a value in '{plan.label}'",
         }
     )  # fmt: skip
+    unclear = sorted(MISSING_WORDS & set(evalset.labels(table, plan.label))) if plan.label in table.columns else []
+    if unclear:
+        shown = " or ".join(f"“{w}”" for w in unclear)
+        listed = ", ".join(f"'{w}'" for w in unclear)
+        rules.append(
+            {
+                "id": "label.word", "type": "expression", "severity": "high",
+                "expression": f"`{plan.label}` not in ({listed})",
+                "description": f"The label is {shown}. That may mean that nobody knew it",
+            }
+        )  # fmt: skip
     if plan.key:
         rules.append({"id": "row.key", "type": "primary_key", "columns": plan.key, "severity": "critical"})
     if trusted is not None and plan.label in trusted.columns:
@@ -633,6 +891,15 @@ def contract_rules(
                 ),
             }
         )  # fmt: skip
+        moved = [c for c in dict.fromkeys(plan.inputs) if c not in key and c in trusted.columns]
+        if not copy and plan.key and moved:
+            rules.append(
+                {
+                    "id": "inputs.kept", "type": "matches_reference", "key": key, "columns": moved, "severity": "high",
+                    "allow_new_rows": True, "allow_missing_rows": True,
+                    "description": "Values that the agent sees and that differ from the trusted version",
+                }
+            )  # fmt: skip
         if not copy:
             low = max(1, int(len(trusted.rows) * 0.9))
             rules.append({"id": "rows.enough", "type": "row_count", "min": low, "severity": "critical"})
@@ -665,7 +932,7 @@ def damaged(table: Table, label: str, kind: Damage) -> Table:
     return table.replace(label, {i: rng.choice([n for n in names if n != values[i - 1]]) for i in rows})
 
 
-def _one_per_row(runs: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def _one_per_row(runs: Iterable[dict[str, Any]], choices: Iterable[str] = ()) -> list[dict[str, Any]]:
     """A case passes when every trial passed. Otherwise the first failed trial stands for it."""
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for run in runs:
@@ -678,14 +945,64 @@ def _one_per_row(runs: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         outcome = "fail" if "fail" in scored else "pass" if scored == {"pass"} else "unscored"
         out.append(
             {
-                "agent": agent, "row": evalset.row_of(key), "label": _shown(shown["expected"]), "answer": _shown(shown["output"]),
-                "outcome": outcome, "error": shown["error"] or "", "agentops_run": shown["id"], "agentops_number": shown["number"],
+                "agent": agent, "row": evalset.row_of(key), "label": _shown(shown["expected"]), "answer": _shown(shown["output"], choices),
+                "outcome": outcome, "asked": len(trials), "missed": sum(r["outcome"] == "fail" for r in trials),
+                "error": shown["error"] or "", "agentops_run": shown["id"], "agentops_number": shown["number"],
             }
         )  # fmt: skip
     return out
 
 
-def _shown(value: Any) -> str:
+def _settled_scores(run: Run, known: blame.Known) -> dict[str, dict[str, Any]]:
+    """The scores again, with every settled label put right. This is what the agent would have got on correct data, as
+    far as anybody knows. A repeated question counts by the answer that stands for it."""
+    out = {}
+    for agent in run.agents:
+        mine = [c for c in run.cases if c.agent == agent["label"] and c.outcome in {"pass", "fail"}]
+        passed = settled = 0
+        for case in mine:
+            if case.row in known.settled:
+                settled += 1
+                passed += blame.normal(case.answer) == blame.normal(known.settled[case.row][0]) and not case.error
+            else:
+                passed += case.outcome == "pass"
+        out[agent["label"]] = {
+            "passed": passed, "total": len(mine), "settled": settled, "range": blame.wilson(passed, len(mine)),
+        }  # fmt: skip
+    return out
+
+
+def _by_label(run: Run, most: int = 40) -> dict[str, list[dict[str, Any]]]:
+    """For each agent: how it does on each label, and what it says instead. An average hides a label that always fails."""
+    out = {}
+    for agent in run.agents:
+        groups: dict[str, list[Case]] = defaultdict(list)
+        for case in run.cases:
+            if case.agent == agent["label"] and case.outcome in {"pass", "fail"}:
+                groups[case.label].append(case)
+        lines: list[dict[str, Any]] = []
+        for label, cases in groups.items():
+            instead = Counter(c.answer.strip()[:80] or "(no answer)" for c in cases if c.outcome == "fail")
+            lines.append(
+                {
+                    "label": label, "total": len(cases), "passed": sum(c.outcome == "pass" for c in cases),
+                    "instead": [{"answer": a, "count": n} for a, n in instead.most_common(3)],
+                }
+            )  # fmt: skip
+        lines.sort(key=lambda x: (x["passed"] / x["total"], -x["total"], x["label"]))
+        out[agent["label"]] = lines[:most]
+    return out
+
+
+def _shown(value: Any, choices: Iterable[str] = ()) -> str:
     if value is None or isinstance(value, str):
         return value or ""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        # AgentOps takes the JSON number 1 for the label 1.0. Here it gets the name of that label.
+        for choice in choices:
+            try:
+                if float(choice) == value:
+                    return choice
+            except ValueError:
+                continue
     return json.dumps(value, ensure_ascii=False, sort_keys=True)

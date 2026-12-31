@@ -90,17 +90,12 @@ def trail_view(line: Pipeline, session: Session, trail: Trail, *, full: bool) ->
         table = line.table(trail.versions[0])
         label = (trail.plan or trail.proposal)["label"]
         out["proposal"] = trail.proposal
-        out["columns"] = [
-            {
-                "name": c,
-                "different": len(set(table.column(c))),
-                "missing": sum(not v for v in table.column(c)),
-                "examples": list(dict.fromkeys(v[:60] for v in table.column(c) if v))[:3],
-            }
-            for c in table.columns
-        ]
+        out["columns"] = line.columns(trail.versions[0])
         counts = evalset.labels(table, label) if label in table.columns else {}
         out["labels"] = [{"label": k, "rows": n} for k, n in sorted(counts.items(), key=lambda p: (-p[1], p[0]))[:60]]
+        out["to_correct"] = session.scalar(
+            select(func.count()).select_from(Review).where(Review.trail_id == trail.id, Review.right != Review.label)
+        )
     return out
 
 

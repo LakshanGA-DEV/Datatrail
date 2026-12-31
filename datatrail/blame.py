@@ -28,8 +28,26 @@ AGREEING = 3
 
 def normal(value: Any) -> str:
     """Text exactly as the evaluator of AgentOps compares it, so that both always agree on what is equal."""
-    text = value if isinstance(value, str) else "" if value is None else json.dumps(value, sort_keys=True)
+    text = (
+        value
+        if isinstance(value, str)
+        else ""
+        if value is None
+        else json.dumps(value, sort_keys=True, ensure_ascii=False)
+    )
     return re.sub(r"\s+", " ", text).strip().rstrip(".!").casefold()
+
+
+def inside(answer: str, choices: set[str]) -> str:
+    """The one label that an answer mentions among other words, such as "It will rain today". Empty when it mentions
+    none or several, or when it is nothing but the label."""
+    text = normal(answer)
+    if not text or text in choices:
+        return ""
+    found = {c for c in choices if len(c) > 1 and re.search(rf"(?<!\w){re.escape(c)}(?!\w)", text)}
+    # "heavy rain" also mentions "rain". Only the longest one is meant.
+    found = {c for c in found if not any(c != o and c in o for o in found)}
+    return found.pop() if len(found) == 1 else ""
 
 
 @dataclass
@@ -42,6 +60,8 @@ class Known:
     broken: dict[int, list[str]] = field(default_factory=dict)
     #: Rows whose label the check doubts: row -> (suggested label, probability).
     doubted: dict[int, tuple[str, float]] = field(default_factory=dict)
+    #: Rows that look like rows a person corrected: row -> (suggested label, probability).
+    similar: dict[int, tuple[str, float]] = field(default_factory=dict)
 
 
 @dataclass
@@ -61,6 +81,11 @@ def explain(
     if row in known.doubted:
         suggested, chance = known.doubted[row]
         hints.append(f"The label check puts the chance of a wrong label at {chance:.0%} and suggests '{suggested}'.")
+    if row in known.similar:
+        suggested, chance = known.similar[row]
+        hints.append(
+            f"It looks like rows that a person corrected: {chance:.0%} chance of a wrong label, '{suggested}' fits."
+        )
     notes = []
     votes = Counter(normal(o) for o in others if o not in (None, ""))
     if votes:

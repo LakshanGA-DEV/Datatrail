@@ -9,7 +9,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, ClassVar
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, TypeDecorator, UniqueConstraint, create_engine, event
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    TypeDecorator,
+    UniqueConstraint,
+    create_engine,
+    event,
+    inspect,
+    select,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
 
@@ -136,6 +148,9 @@ class Case(Base):
     error: Mapped[str] = mapped_column(Text, default="")
     agentops_run: Mapped[str] = mapped_column(String(32), default="")
     agentops_number: Mapped[int] = mapped_column(default=0)
+    #: How often the question was asked, and how often the answer failed.
+    asked: Mapped[int] = mapped_column(default=1, server_default="1")
+    missed: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class Review(Base):
@@ -169,7 +184,21 @@ class Store:
             connection.execute("PRAGMA journal_mode=WAL")
 
         Base.metadata.create_all(self.engine)
+        self._add_new_columns()
         self._sessions = sessionmaker(self.engine, expire_on_commit=False)
+
+    def _add_new_columns(self) -> None:
+        """A database from an older version gets the columns that came later. Nothing is ever removed."""
+        with self.engine.begin() as connection:
+            for table in Base.metadata.sorted_tables:
+                there = {c["name"] for c in inspect(connection).get_columns(table.name)}
+                for column in table.columns:
+                    if column.name not in there and column.server_default is not None:
+                        kind = column.type.compile(self.engine.dialect)
+                        default = column.server_default.arg  # type: ignore[attr-defined]
+                        connection.exec_driver_sql(
+                            f"ALTER TABLE {table.name} ADD COLUMN {column.name} {kind} NOT NULL DEFAULT '{default}'"
+                        )
 
     @contextmanager
     def session(self) -> Iterator[Session]:
@@ -187,6 +216,13 @@ class Store:
             part = target.with_suffix(f".{new_id()}.part")
             part.write_bytes(data)
             part.replace(target)
+
+    def drop_unused(self, hashes: set[str]) -> None:
+        """Remove files that no dataset needs any more."""
+        with self.session() as session:
+            needed = set(session.scalars(select(Version.sha256).where(Version.sha256.in_(hashes))))
+        for sha256 in hashes - needed:
+            (self.folder / "versions" / f"{sha256}.csv").unlink(missing_ok=True)
 
     def get(self, sha256: str) -> bytes:
         return (self.folder / "versions" / f"{sha256}.csv").read_bytes()
