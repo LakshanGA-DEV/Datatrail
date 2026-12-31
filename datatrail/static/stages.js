@@ -50,8 +50,10 @@ export function labelCheck(labels) {
   if (labels.status === "not_checked" || labels.reliability === "none")
     return `<p class="hint">Label check: no answer for this data. ${esc(labels.reason)}</p>`;
   const test = labels.self_test;
-  const trust = labels.reliability === "reliable"
-    ? "It tested itself on this data first and did well, so most of these labels really are wrong."
+  const trust = !labels.suspects
+    ? "No label stands out. That does not prove that every label is right."
+    : labels.reliability === "reliable"
+    ? "It tested itself on this data first. Most of the labels it names really are wrong, but it does not find every wrong one."
     : "Its test on this data was only fair. About half of such hints are right, so look before you change anything.";
   const rows = labels.listed.slice(0, 10).map((x) => `<tr><td class="n">${int(x.row)}</td><td>${esc(x.given)}</td><td>${esc(x.suggested)}</td><td class="n">${pct(x.probability)}</td></tr>`).join("");
   return `<details class="quiet"><summary>Label check: ${labels.suspects ? `${many(labels.suspects, "label")} of ${int(labels.checked)} ${labels.reliability === "reliable" ? "probably wrong" : "look odd"}` : "nothing stands out"}</summary>
