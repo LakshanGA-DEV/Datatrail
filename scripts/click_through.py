@@ -68,7 +68,10 @@ def main() -> None:
             page.set_viewport_size({"width": 375, "height": 812})
             page.wait_for_timeout(300)
             assert page.evaluate(SIDEWAYS) == 0, f"{name} scrolls sideways at 375 px"
-            small = page.evaluate(SMALL_TARGETS)
+            for _ in range(10):  # squares grow to their size when they appear
+                if not (small := page.evaluate(SMALL_TARGETS)):
+                    break
+                page.wait_for_timeout(300)
             assert not small, f"{name}: too small to tap: {small}"
             shot(f"{name}-phone", full=True)
             page.set_viewport_size({"width": 1440, "height": 900})
