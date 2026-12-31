@@ -327,9 +327,9 @@ export function trailPage(root, id) {
     const b = e.target.closest("button");
     if (!b || b.type === "submit") return;
     const d = b.dataset;
-    if (d.version) { ui.version = d.version; ui.run = ui.row = null; ui.editing = ui.changes = ui.reviewing = false; ui.queue = null; paint(); more().catch((x) => toast(x.message)); root.querySelector(`[data-version="${d.version}"]`).focus({ preventScroll: true }); }
-    else if (d.agent) { ui.agent = d.agent; ui.row = traces[run().id].failures.find((f) => f.agent === d.agent)?.row ?? null; paint(); root.querySelector(`.tab[data-agent="${CSS.escape(d.agent)}"]`).focus({ preventScroll: true }); }
-    else if (d.row) { ui.row = +d.row; paint(); root.querySelector(`.case[data-row="${d.row}"]`).focus({ preventScroll: true }); say(`Row ${d.row} is traced below.`); }
+    if (d.version) { ui.version = d.version; ui.run = ui.row = null; ui.editing = ui.changes = ui.reviewing = false; ui.queue = null; paint(); more().catch((x) => toast(x.message)); root.querySelector(`[data-version="${d.version}"]`)?.focus({ preventScroll: true }); }
+    else if (d.agent) { ui.agent = d.agent; ui.row = traces[run()?.id]?.failures.find((f) => f.agent === d.agent)?.row ?? null; paint(); root.querySelector(`.tab[data-agent="${CSS.escape(d.agent)}"]`)?.focus({ preventScroll: true }); }
+    else if (d.row) { ui.row = +d.row; paint(); root.querySelector(`.case[data-row="${d.row}"]`)?.focus({ preventScroll: true }); say(`Row ${d.row} is traced below.`); }
     else if (d.url) start(`/trails/${id}/versions`, { url: d.url }, b);
     else if (d.queue) { ui.kind = d.queue; ui.queue = null; attempt(() => rows(0, true, `[data-queue="${d.queue}"]`)); }
     else if (d.step) attempt(() => rows(ui.queue.skip + Number(d.step), false, `[data-step="${d.step}"]`));
@@ -391,7 +391,7 @@ export function trailPage(root, id) {
       const r = run(), row = ui.row;
       attempt(async () => {
         await api(`/trails/${id}/reviews`, { method: "POST", body: { version_id: version().id, row, right: data.get("right") } });
-        const left = traces[r.id].failures.filter((f) => f.agent === ui.agent && f.row !== row && ["data_suspected", "open"].includes(f.cause));
+        const left = (traces[r.id]?.failures ?? []).filter((f) => f.agent === ui.agent && f.row !== row && ["data_suspected", "open"].includes(f.cause));
         delete traces[r.id];
         ui.row = left[0]?.row ?? row;
         await fresh();
